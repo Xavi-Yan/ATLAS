@@ -1,0 +1,68 @@
+# ATLAS
+
+**Your World, Your Story.**
+
+ATLAS is a native iOS travel companion built entirely with SwiftUI and SwiftData. It keeps every part of a trip in one place: flights, trains, buses, drives, ferries, stays, places and restaurants. Everything appears on one offline map and in one chronological timeline, and over time it builds a personal travel passport.
+
+It is designed to run completely offline, which makes it suitable for the Swift Student Challenge.
+
+## Requirements
+
+- Xcode 26 or later (developed with Xcode 27.2)
+- iOS 26 SDK or later. The app uses Liquid Glass (`glassEffect`), the `Tab` API and `searchFocused`.
+- No third-party dependencies, and no network access at runtime.
+
+## Run it
+
+1. Open `ATLAS.xcodeproj`.
+2. Select the **ATLAS** scheme and an iPhone simulator, then press Run.
+3. On first launch, ATLAS seeds illustrative sample data. That includes a Japan trip on day 4 of 10, an upcoming New York trip, past trips and three fictional friends.
+
+Launch arguments, useful for testing:
+
+| Argument | Effect |
+|---|---|
+| `-ATLASInMemory` | Uses a throwaway in-memory store |
+| `-ATLASNoSampleData` | Starts with no sample data (empty state) |
+
+To remove the sample data, go to **Passport → ⓘ → Reset Sample Data**.
+
+## Run the tests
+
+```bash
+xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+See [TESTING.md](TESTING.md) for what is covered and the latest results.
+
+## Tour
+
+| Tab | What it does |
+|---|---|
+| **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
+| **Friends** | Fictional friends' shared trips, sharing permissions, and a privacy explainer. |
+| **Add Trip** | A native sheet with destination search, validated dates and an automatic name. |
+| **Passport** | World map plus statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
+
+## Swift Student Challenge package
+
+```bash
+sh Tools/make_swiftpm.sh
+```
+
+This generates `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (1.3 MB) from this project. See [ROADMAP.md](ROADMAP.md).
+
+## Documentation
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): modules, data model, key algorithms
+- [DESIGN.md](DESIGN.md): visual and interaction design decisions
+- [ROADMAP.md](ROADMAP.md): what's next, including Swift Student Challenge packaging
+- [PROGRESS.md](PROGRESS.md): what is done and what was verified
+- [TESTING.md](TESTING.md): test plan and results
+
+## Data and credits
+
+- Country shapes come from [Natural Earth](https://www.naturalearthdata.com/) (1:50m admin-0 countries, public domain). They are preprocessed by `Tools/build_world_map.py` into a compact 308 KB binary file, `world.atlasmap`.
+- The place catalog (`catalog.json`, 435 entries) is hand-curated sample data with approximate coordinates. `Tools/build_catalog.py` generates it.
+- The app icon is drawn with Core Graphics by `Tools/make_app_icon.swift`.
+- All flight numbers, schedules, reservations and people in the sample data are **illustrative**. They are not live or verified information.

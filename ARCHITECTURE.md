@@ -1,0 +1,106 @@
+# ATLAS Architecture
+
+ATLAS is a single-target SwiftUI app (iOS 26+, Swift 6, default `MainActor` isolation). It persists data with SwiftData and has no third-party dependencies or network access. Pure value types such as `DayKey`, the enums and geometry structs are declared `nonisolated`, so services and tests can use them from any context.
+
+```
+ATLAS/
+  App/            ATLASApp (container, seeding, AppState), RootTabView (4 tabs)
+  Models/         SwiftData @Models + value types (DayKey, enums, geo types)
+  Persistence/    SampleDataSeeder (versioned, idempotent)
+  Services/       Pure logic: TripSelector, ItineraryBuilder, PassportCalculator,
+                  PlaceCatalog/PlaceResolver, Geo, Formatters
+  Components/     Design tokens, shared views, form helpers
+  Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
+                  Memories, Passport, Friends
+  Resources/      world.atlasmap (offline map), catalog.json, asset catalog
+ATLASTests/       Swift Testing suites (46 tests)
+Tools/            Data, icon and .swiftpm generators (not shipped)
+Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
+```
+
+Views are thin. Every rule that matters, such as which trip to show, how the itinerary is ordered, what counts in the Passport, and how routes are drawn, lives in `Services/` as a plain function. Each one is unit-tested.
+
+## Data model (SwiftData)
+
+| Entity | Purpose | Key relationships |
+|---|---|---|
+| `Trip` | The organizing unit. Holds name, date-only range, purpose and destinations (JSON). | cascade → `journeys`, `stays`, `visits`, `diningVisits`, `memories`, `participants`; `owner: FriendProfile?` (nil = mine) |
+| `Journey` | One transport segment of any mode | `origin`/`destination: Place`; cascade → `memories` |
+| `Stay` | One accommodation record. Check-in and check-out rows are *derived* from it. | `place: Place`; cascade → `memories` |
+| `Visit` | One visit to an attraction | `place: Place` |
+| `DiningVisit` | A first-class restaurant experience: rating, dishes, price, party size | `place: Place` |
+| `Place` | A reusable geographic identity (airport, station, hotel, restaurant…) | nullify inverses from journeys, stays, visits and dining |
+| `Memory` / `MediaAsset` | A memory attached to a trip and optionally to one record. Photos use `.externalStorage`. | cascade → `media` |
+| `FriendProfile` / `TripParticipant` | Fictional local friends and per-trip sharing permissions | cascade → their trips |
+
+Conventions:
+
+- **Identifiers.** Every entity has `@Attribute(.unique) var id: UUID`.
+- **Enums.** Stored as raw-value strings, with computed typed accessors. This avoids schema churn.
+- **Date-only facts.** Trip range, untimed visits and check-in days are stored as `DayKey` strings (`yyyy-MM-dd`), never as a made-up midnight.
+- **Exact moments.** Stored as an absolute `Date` plus the IANA time zone of the place. A journey has separate departure and arrival zones. The arrival day offset (+1 / −1) is computed in each endpoint's own zone.
+- **Place vs. visit.** A `Place` is *where*; a `Visit` or `DiningVisit` is *when you went*. Two dinners at the same restaurant are one `Place` and two `DiningVisit`s, which is how the Passport counts "visits" and "unique restaurants" separately.
+- **De-duplication.** `PlaceResolver` reuses an existing `Place` by catalog ID. For manual entries, a place with the same name within 300 m counts as the same place.
+
+## Key algorithms
+
+### Trip selection (`TripSelector.select`)
+
+1. A manually picked trip, if it still exists. The pick is persisted in `UserDefaults`.
+2. Otherwise the active trip. When trips overlap, the order is earliest start, then name, then UUID, so the result is deterministic. Every active trip is returned so the UI can offer a switcher.
+3. Otherwise the nearest upcoming trip.
+4. Otherwise an empty state. Past trips remain reachable from the picker.
+
+Lifecycle depends only on dates. It never depends on the status of individual records.
+
+### Itinerary (`ItineraryBuilder`)
+
+- **One flat stream.** Every record is flattened into `ItineraryEntry` rows, and each stay produces two rows (check-in and check-out).
+- **Sort key.** Rows sort by the exact moment of the event. Untimed rows sort at the end of their day.
+- **Grouping.** Rows are grouped by local `DayKey`, and every trip day is included, even empty ones.
+- **Day titles.** Each day is titled "Travel Day", with the city you sleep in, or with the dominant city.
+- **Filters.** Filters hide rows but never change day titles.
+- **Sharing.** `SharingPermissions` hides whole categories for friends' trips.
+
+### Passport statistics (`PassportCalculator.compute`)
+
+- **What counts.** Only Completed journeys, Stayed stays and Visited places or restaurants count. Planned, skipped and cancelled records never count.
+- **No double counting.**
+  - Places are de-duplicated by `Place` identity.
+  - Cities are de-duplicated by (city, country code).
+  - Countries are counted from the union of all confirmed records.
+- **Connections.** If the next journey leaves the same city within 24 h, and there is no stay, visit or meal there, the arrival is a *transit stop*, not a visited city. For example, Frankfurt on the way to Athens.
+- **Return home.** The final arrival back in the trip's starting city is not counted as a visit.
+- **Friends' trips.** These respect what the friend chose to share.
+
+### Offline map (`Features/Map`)
+
+- **Data.** Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
+- **Projection.** Web Mercator onto the unit square (`MapProjection`).
+- **Camera.** The `MapCamera` (centre and zoom) is `Animatable`, so camera moves interpolate smoothly inside a single `Canvas` pass.
+- **Antimeridian.** Longitudes are unwrapped and three world copies are drawn. Bounds use the *circular* longitude range, so a Tokyo–Houston trip frames the Pacific.
+- **Routes.** Flights are geodesic great circles (`Geo.greatCircle`). Rail, road and ferry routes use stored geometry where available. Each route carries a `RouteSource` (recorded, provider, approximate, greatCircle, straight), and approximate or straight routes are drawn dashed or dotted, so they are labelled honestly.
+- **Progressive detail.**
+  - Below zoom 6.2, places are summarized per city. Nearby city summaries then merge greedily in screen space ("Tokyo +3").
+  - Above zoom 6.2, places cluster on a 44 pt grid.
+  - Labels appear only at higher zoom levels.
+- **Interaction.** Hit-testing for routes and markers happens in screen space. Pan has momentum, which is disabled under Reduce Motion. Pinch zoom is anchored at the touch point.
+
+### Bottom sheet (`Features/Trip/TripSheet.swift`)
+
+ATLAS uses a custom three-detent sheet (compact, medium, large) instead of `.sheet`, so the tab bar stays visible and the map stays interactive behind it. Only the header drags the sheet, so the scrolling itinerary never fights the gesture. The grabber is an accessibility-adjustable control.
+
+### Search (`PlaceCatalog`)
+
+`PlaceSearchProvider` is a protocol, and the bundled catalog is one implementation of it. Results are ranked by:
+
+- prefix match
+- word match
+- code match (IATA or station)
+- proximity to the trip
+
+Matching is diacritic- and width-insensitive. A future MapKit or provider-backed search can implement the same protocol.
+
+## App lifecycle
+
+`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data.

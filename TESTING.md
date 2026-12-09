@@ -1,0 +1,63 @@
+# ATLAS Testing
+
+## Automated tests
+
+Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds its own in-memory SwiftData container. Seeding tests use a throwaway `UserDefaults` suite, so tests never touch real data.
+
+```bash
+xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
+```
+
+### Latest result (2026-12-08, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
+
+```
+✔ Test run with 46 tests in 8 suites passed after 0.521 seconds.
+** TEST SUCCEEDED **
+```
+
+### Coverage by requirement
+
+| Requirement | Suite / tests |
+|---|---|
+| Trip selection | **Trip selection** (9): empty state; active beats upcoming; overlapping active trips resolve deterministically regardless of input order; nearest upcoming; past-only → empty; manual pick wins; a stale manual ID falls back; friends' trips are never selected; inclusive start and end boundaries |
+| Date validation and the Create Trip flow | **Validation and Create Trip** (7): trip dates, at least one night for a stay, arrival after departure, name; `TripDraft` needs a destination and valid dates; the auto-name is suggested until the user edits it and duplicate destinations are ignored; the draft persists as an empty trip |
+| Time zones and overnight journeys | **Dates and time zones** (6): `DayKey` arithmetic and leap years; local day independent of the device's zone; IAH→NRT departs 10:50 CDT and arrives 14:25 JST the next day (+1, 13 h 35 m); eastbound date-line arrival (offset −1); passing time never completes a journey; untimed events sort after timed ones |
+| Itinerary | **Itinerary** (4): one stay → check-in and check-out rows counted once; empty days, city titles, day numbers and today; filters hide rows but not data; sharing permissions hide categories |
+| Persistence and relationships | **Persistence and relationships** (5): dining visit + memory + photo bytes round-trip through a fresh context, inverses maintained; date-only values stay dates; deleting a trip cascades to every record, memory and media asset but keeps `Place`s; deleting a record removes its memories but keeps the trip; catalog places are de-duplicated |
+| Restaurant counts and Passport aggregation | **Passport statistics** (8): visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
+| No duplicate seeding | **Sample data** (3): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (current Japan trip, at least 2 complete dining visits with memories, upcoming New York, past road trip, at least 3 friends, honest flight routes); Reset removes only sample data |
+| Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+## Manual verification in the iOS Simulator (2026-12-08)
+
+Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check below was performed by actually launching the app and taking screenshots.
+
+| Area | What was checked | Result |
+|---|---|---|
+| Launch and sample data | First launch seeds data and opens on **Japan Discovery · Current Trip · Day 4 of 10** | ✅ |
+| Trip map | Great-circle IAH→Tokyo route; city summaries | ✅ after fix: Tokyo and Osaka summaries overlapped at world zoom, so nearby cities now merge ("Tokyo +3") |
+| City focus | Tapping the Kyoto chip zooms to Kyoto; places, clusters and the dashed approximate rail route show | ✅ |
+| Row → map | Tapping the flight row opens its detail: route highlighted, a plane marker at the midpoint, times in local zones with a +1 day | ✅ after fix: Tokyo showed "GMT+9" and now shows "JST" |
+| Passport | 5 countries (Frankfurt correctly treated as a connection), 16 cities, 3 trips, 18 journeys; year filter chips; airport, station, stay and brand breakdowns | ✅ |
+| Friends | Map markers, Traveling Now and Upcoming | ✅ after fixes: markers showed "•" instead of initials; "Maya is in Lisbon" reworded to "Maya's plan: Lisbon" so it doesn't imply live location; zero counts hidden |
+| Create Trip | Add Trip tab → sheet → destination search → Lisbon → auto-name "Lisbon Trip" → Create → empty overview with four add tiles | ✅ after fixes: the search field now focuses automatically; "Popular" lists one city per country; the empty trip shows a destination pin at country zoom |
+| Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
+| Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
+
+### App playground (`Submission/ATLAS.swiftpm`)
+
+| Check | Result |
+|---|---|
+| `xcodebuild` builds the generated package for the iPhone 17 simulator | ✅ No errors, no code warnings |
+| The app bundle contains `world.atlasmap`, `catalog.json`, the compiled assets and icons | ✅ |
+| Launches into Japan Discovery (Day 4 of 10) with the map drawn and sample data seeded | ✅ |
+| The ATLAS icon appears on the home screen | ✅ |
+| A fresh unzip of `ATLAS.zip` builds | ✅ |
+| Opening it in the Swift Playground app | ❌ Not verified (not run on this Mac) |
+
+### Not verified
+
+- **VoiceOver.** Not run end-to-end. Labels and traits were audited in code only.
+- **Large Dynamic Type sizes, iPad layout and landscape.**
+- **PhotosPicker import.** Not exercised; it needs photos in the simulator library.
+- **Physical device.**

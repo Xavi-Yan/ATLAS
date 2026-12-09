@@ -1,0 +1,60 @@
+# ATLAS Design
+
+## Principles
+
+1. **The map is the home screen.** Inspired by Flighty, the trip is something you *see*. The itinerary sheet sits over the map and never fully hides it, and the tab bar stays visible.
+2. **One timeline.** Transport, stays, places and restaurants share one chronological list, grouped by local day. A stay is one record that shows up twice: as a check-in and as a check-out.
+3. **Honest data.**
+   - ATLAS never invents operational status such as delays or gates.
+   - It never marks a journey "completed" just because time passed. Only the user confirms.
+   - Approximate routes are drawn dashed. Straight-line fallbacks are drawn dotted.
+   - Sample data is labelled as illustrative.
+4. **Private by default.** Sharing is opt-in per trip and per category. Addresses, reservation references, notes, photos and real-time location are never shared. A friend's status line says "Maya's plan: Lisbon", not "Maya is in Lisbon".
+5. **Native first.** The app uses system components where they fit: Form, List, `searchable`, PhotosPicker, `sensoryFeedback`, Liquid Glass controls and the `Tab` API. Custom components exist only where the system has no equivalent: the offline map and the always-visible sheet.
+
+## Visual language
+
+- **Map.** A dark "night" map (navy ocean, slate land, thin borders) so that colourful routes and markers carry the information.
+- **Category colours** (`DesignTokens.swift`):
+
+  | Category | Colour |
+  |---|---|
+  | Flight | blue |
+  | Train | green |
+  | Road | orange |
+  | Ferry | teal |
+  | Stay | amber |
+  | Place | purple |
+  | Dining | coral |
+
+  The same colour is used on the map, in itinerary icons and in Passport bars.
+- **Typography.** Text uses system text styles, so Dynamic Type works. Section labels use small-caps tracking. Times use monospaced digits.
+- **Status.**
+  - Status badges are used sparingly. Completed rows show a small check on the icon.
+  - Cancelled and skipped rows are muted.
+  - "+1" or "−1" in orange flags an arrival on a different local day.
+- **Time zones.** Every time is shown in the local zone of the event, with its abbreviation: "10:50 AM CST → 2:25 PM JST". A small table supplies the familiar abbreviations (JST, CET, BST…) where Foundation would print "GMT+9".
+
+## Interaction
+
+- **Sheet detents.**
+  - *Compact*: the header only, so the whole map is visible.
+  - *Medium*: the default.
+  - *Large*: maximum list space.
+- **Bidirectional selection.** Tapping a row selects its map object and scrolls the map to it. Tapping a marker or route selects its row and opens a callout.
+- **Zoom-dependent detail.** At world zoom you see routes and city summaries. Zooming in reveals individual places, then labels.
+- **Rapid add.** After saving, "Add Another" keeps the last date and city, so a whole day of restaurants and sights can be entered quickly.
+- **Empty states always offer the next action.** A new trip shows four large add tiles. With no trip at all, the app offers Create Trip and past trips.
+
+## Accessibility
+
+- Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.
+- The sheet grabber is adjustable, so VoiceOver users can swipe up or down to change the detent.
+- With Reduce Motion on, camera moves happen without animation and pan momentum is disabled.
+- Colour is never the only signal: modes have distinct SF Symbols, and statuses have text.
+- The rating control reports the selected star.
+
+## Known design limitations
+
+- **Coarse offline map.** The map is country-level geometry (1:50m). At street zoom, coastlines are approximate and there are no streets. This trade-off keeps the app small and fully offline. See ROADMAP for an optional MapKit mode.
+- **Light sheet over a dark map.** The sheet is light while the map is always dark. A matching dark sheet is planned.
