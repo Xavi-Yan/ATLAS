@@ -1,8 +1,8 @@
 import SwiftUI
 import SwiftData
 
-enum FriendsRoute: Hashable {
-    case trip(UUID)
+nonisolated enum FriendsRoute: Hashable {
+    case trip(UUID, item: ItineraryRef? = nil)
     case friend(UUID)
 }
 
@@ -19,111 +19,193 @@ enum FriendLocation {
     }
 }
 
-/// Friends' explicitly shared trips. Sample profiles are fictional and stored locally.
+/// Friends' explicitly shared trips, on the same map-and-panel layout as the Trip page.
+/// Sample profiles are fictional and stored locally.
 struct FriendsView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \FriendProfile.name) private var friends: [FriendProfile]
     @Query(sort: \Trip.startDayKey) private var trips: [Trip]
+
+    var body: some View {
+        @Bindable var app = app
+        PanelStack(path: $app.friendsPath) {
+            FriendsHomeView(friends: friends, trips: trips)
+        } page: { route in
+            switch route {
+            case .trip(let id, let item):
+                if let trip = trips.first(where: { $0.id == id }), let owner = trip.owner {
+                    TripOverviewScreen(trip: trip, mode: .shared(owner), initialItem: item) { app.friendsPath.goBack() }
+                }
+            case .friend(let id):
+                if let friend = friends.first(where: { $0.id == id }) {
+                    FriendDetailView(friend: friend) { app.friendsPath.goBack() }
+                }
+            }
+        }
+        // Close pages whose trip or friend was deleted (for example by Reset Sample Data).
+        .onChange(of: trips.map(\.id) + friends.map(\.id)) { _, ids in
+            let existing = Set(ids)
+            app.friendsPath.removeAll {
+                switch $0 {
+                case .trip(let id, _), .friend(let id): !existing.contains(id)
+                }
+            }
+        }
+    }
+}
+
+private struct FriendsHomeView: View {
+    let friends: [FriendProfile]
+    let trips: [Trip]
+
+    @Environment(AppState.self) private var app
     @State private var map = MapController()
     @State private var selectedFriendID: UUID?
     @State private var selection: MapTarget?
-    @State private var path = NavigationPath()
     @State private var showingPrivacy = false
 
     private var visibleFriends: [FriendProfile] {
         friends.filter { selectedFriendID == nil || $0.id == selectedFriendID }
     }
 
-    private var friendTrips: [Trip] { visibleFriends.flatMap(\.trips) }
+    private func friendTrips(_ lifecycle: TripLifecycle) -> [Trip] {
+        visibleFriends.flatMap(\.trips).filter { $0.lifecycle(today: app.today) == lifecycle }.sorted(by: TripSelector.deterministicOrder)
+    }
 
     var body: some View {
-        let today = app.today
-        let active = friendTrips.filter { $0.lifecycle(today: today) == .active }.sorted(by: TripSelector.deterministicOrder)
-        let upcoming = friendTrips.filter { $0.lifecycle(today: today) == .upcoming }.sorted(by: TripSelector.deterministicOrder)
-        let past = friendTrips.filter { $0.lifecycle(today: today) == .past }.sorted { $0.endDay > $1.endDay }
-        let content = mapContent(active: active, upcoming: upcoming, today: today)
-        let sharedByMe = trips.filter { $0.isMine && !$0.participants.isEmpty }
+        let active = friendTrips(.active), upcoming = friendTrips(.upcoming)
+        let past = friendTrips(.past).sorted { $0.endDay > $1.endDay }
+        let content = mapContent(active: active, upcoming: upcoming)
 
-        NavigationStack(path: $path) {
-            VStack(spacing: 0) {
-                AtlasMapView(controller: map, content: content, selection: selection, friendBadges: badges) { target in
-                    withAnimation(.snappy) { selection = target }
-                    if case .trip(let id) = target { path.append(FriendsRoute.trip(id)) }
+        MapPanelScreen(map: map, onReady: { fit(animated: false) }) {
+            AtlasMapView(controller: map, content: content, selection: selection, friendBadges: badges, onSelect: select)
+        } controls: {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show all friends") {
+                selection = nil
+                fit(animated: true)
+            }
+        } callout: {
+            if case .item(.journey(let id)) = selection,
+               let journey = (active + upcoming).flatMap(\.journeys).first(where: { $0.id == id }), let trip = journey.trip {
+                MapCallout(symbol: journey.mode.symbol, color: journey.mode.color, title: journey.title,
+                           subtitle: "\(trip.owner?.firstName ?? "Friend") · \(journey.departureDay.mediumText)",
+                           onOpen: { app.friendsPath.open(.trip(trip.id, item: .journey(id))) },
+                           onClose: { withAnimation(.snappy) { selection = nil } })
+            }
+        } panel: { bottomInset in
+            header(activeCount: active.count, upcomingCount: upcoming.count, tripCount: active.count + upcoming.count + past.count)
+            PanelScroll(bottomInset: bottomInset) {
+                if friends.isEmpty {
+                    ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Friends' shared trips will appear here."))
                 }
-                .frame(height: 280)
-                .onAppear { fit(content) }
-                .onChange(of: selectedFriendID) { _, _ in fit(mapContent(active: active, upcoming: upcoming, today: today)) }
+                tripSection("Traveling Now", active)
+                tripSection("Upcoming", upcoming)
+                tripSection("Shared Trips", past)
+                friendsSection
+                sharingSection
+            }
+        }
+        .onChange(of: selectedFriendID) { _, _ in
+            selection = nil
+            fit(animated: true)
+        }
+        .sheet(isPresented: $showingPrivacy) { PrivacyInfoView() }
+    }
 
-                List {
-                    Section {
-                        friendSelector
-                    }
-                    .listRowInsets(EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
-                    .listRowBackground(Color.clear)
+    // MARK: Panel
 
-                    if friends.isEmpty {
-                        ContentUnavailableView("No Friends Yet", systemImage: "person.2", description: Text("Friends' shared trips will appear here."))
-                    }
-                    tripSection("Traveling Now", active, today: today)
-                    tripSection("Upcoming", upcoming, today: today)
-                    tripSection("Shared Trips", past, today: today)
-
-                    Section("Friends") {
-                        ForEach(visibleFriends) { friend in
-                            NavigationLink(value: FriendsRoute.friend(friend.id)) {
-                                HStack(spacing: 12) {
-                                    FriendAvatar(friend: friend, size: 40)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(friend.name).font(.body.weight(.semibold))
-                                        Text("\(friend.homeCity) · \(Format.count(friend.trips.count, "shared trip"))")
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    if friend.isSample { StatusBadge(text: "Sample") }
-                                }
-                            }
+    private func header(activeCount: Int, upcomingCount: Int, tripCount: Int) -> some View {
+        let eyebrow = activeCount > 0 ? "\(activeCount) TRAVELING NOW"
+            : upcomingCount > 0 ? "\(upcomingCount) UPCOMING" : "SHARED WITH YOU"
+        let color: Color = activeCount > 0 ? Palette.success : upcomingCount > 0 ? .accentColor : .secondary
+        let who = selectedFriendID == nil ? Format.count(friends.count, "friend") : (visibleFriends.first?.name ?? "")
+        return PanelHeader(eyebrow: eyebrow, eyebrowColor: color, title: "Friends",
+                           subtitle: "\(who) · \(Format.count(tripCount, "shared trip"))",
+                           detail: "Shared plans, not live locations") {
+            Button { showingPrivacy = true } label: { PanelIcon(symbol: "hand.raised.fill") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Privacy")
+        } chips: {
+            if !friends.isEmpty {
+                PanelChipRow {
+                    PanelChip(title: "All", isSelected: selectedFriendID == nil) { selectedFriendID = nil }
+                    ForEach(friends) { friend in
+                        PanelChip(title: friend.firstName, isSelected: selectedFriendID == friend.id) {
+                            selectedFriendID = selectedFriendID == friend.id ? nil : friend.id
+                        } leading: {
+                            Circle().fill(Palette.friend(friend.colorIndex)).frame(width: 9, height: 9)
                         }
                     }
+                }
+                .sensoryFeedback(.selection, trigger: selectedFriendID)
+            }
+        }
+    }
 
-                    if !sharedByMe.isEmpty {
-                        Section {
-                            ForEach(sharedByMe) { trip in
-                                HStack {
-                                    TripListRow(trip: trip)
-                                    HStack(spacing: -8) {
-                                        ForEach(trip.participants.compactMap(\.friend)) { FriendAvatar(friend: $0, size: 26) }
-                                    }
+    @ViewBuilder
+    private func tripSection(_ title: String, _ trips: [Trip]) -> some View {
+        if !trips.isEmpty {
+            DetailSection(title: title) {
+                PanelRows(items: trips) { app.friendsPath.open(.trip($0.id)) } row: { trip in
+                    FriendTripRow(trip: trip, today: app.today)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var friendsSection: some View {
+        if !friends.isEmpty {
+            DetailSection(title: "Friends") {
+                PanelRows(items: visibleFriends) { app.friendsPath.open(.friend($0.id)) } row: { friend in
+                    HStack(spacing: 12) {
+                        FriendAvatar(friend: friend, size: 40)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(friend.name).font(.body.weight(.semibold))
+                            Text("\(friend.homeCity) · \(Format.count(friend.trips.count, "shared trip"))")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        if friend.isSample { StatusBadge(text: "Sample") }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sharingSection: some View {
+        let shared = trips.filter { $0.isMine && !$0.participants.isEmpty }
+        if !shared.isEmpty {
+            DetailSection(title: "You're Sharing") {
+                VStack(alignment: .leading, spacing: 8) {
+                    VStack(spacing: 0) {
+                        ForEach(Array(shared.enumerated()), id: \.element.id) { index, trip in
+                            HStack {
+                                TripListRow(trip: trip)
+                                HStack(spacing: -8) {
+                                    ForEach(trip.participants.compactMap(\.friend)) { FriendAvatar(friend: $0, size: 26) }
                                 }
                             }
-                        } header: {
-                            Text("You're Sharing")
-                        } footer: {
-                            Text("Sharing in this Challenge build is stored only on this device; nothing is sent.")
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            if index < shared.count - 1 { Divider().padding(.leading, 66) }
                         }
                     }
-                }
-                .listStyle(.insetGrouped)
-            }
-            .navigationTitle("Friends")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("Privacy", systemImage: "hand.raised") { showingPrivacy = true }
+                    .cardBackground()
+                    Text("Sharing in this Challenge build is stored only on this device; nothing is sent.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
                 }
             }
-            .navigationDestination(for: FriendsRoute.self) { route in
-                switch route {
-                case .trip(let id):
-                    if let trip = trips.first(where: { $0.id == id }), let owner = trip.owner {
-                        TripOverviewScreen(trip: trip, mode: .shared(owner))
-                    }
-                case .friend(let id):
-                    if let friend = friends.first(where: { $0.id == id }) {
-                        FriendDetailView(friend: friend)
-                    }
-                }
-            }
-            .sheet(isPresented: $showingPrivacy) { PrivacyInfoView() }
+        }
+    }
+
+    // MARK: Map
+
+    private func select(_ target: MapTarget?) {
+        if case .trip(let id) = target {
+            app.friendsPath.open(.trip(id))
+        } else {
+            withAnimation(.snappy) { selection = target }
         }
     }
 
@@ -135,52 +217,8 @@ struct FriendsView: View {
         return result
     }
 
-    private var friendSelector: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 14) {
-                selectorButton(title: "All", isSelected: selectedFriendID == nil) {
-                    Image(systemName: "person.2.fill").font(.subheadline).foregroundStyle(.white)
-                        .frame(width: 48, height: 48).background(Color.accentColor.gradient, in: .circle)
-                } action: { selectedFriendID = nil }
-                ForEach(friends) { friend in
-                    selectorButton(title: friend.firstName, isSelected: selectedFriendID == friend.id) {
-                        FriendAvatar(friend: friend, size: 48)
-                    } action: { selectedFriendID = selectedFriendID == friend.id ? nil : friend.id }
-                }
-            }
-            .padding(.horizontal, 20)
-        }
-        .scrollIndicators(.hidden)
-        .sensoryFeedback(.selection, trigger: selectedFriendID)
-    }
-
-    private func selectorButton<Avatar: View>(title: String, isSelected: Bool, @ViewBuilder avatar: () -> Avatar, action: @escaping () -> Void) -> some View {
-        Button(action: { withAnimation(.snappy) { action() } }) {
-            VStack(spacing: 5) {
-                avatar()
-                    .overlay(Circle().strokeBorder(isSelected ? Color.accentColor : .clear, lineWidth: 2.5).padding(-4))
-                Text(title).font(.caption.weight(isSelected ? .bold : .medium)).foregroundStyle(isSelected ? .primary : .secondary)
-            }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    @ViewBuilder
-    private func tripSection(_ title: String, _ trips: [Trip], today: DayKey) -> some View {
-        if !trips.isEmpty {
-            Section(title) {
-                ForEach(trips) { trip in
-                    NavigationLink(value: FriendsRoute.trip(trip.id)) {
-                        FriendTripRow(trip: trip, today: today, isHighlighted: selection == .trip(trip.id))
-                    }
-                }
-            }
-        }
-    }
-
-    private func mapContent(active: [Trip], upcoming: [Trip], today: DayKey) -> MapContent {
+    private func mapContent(active: [Trip], upcoming: [Trip]) -> MapContent {
+        let today = app.today
         var content = MapContent()
         for trip in active + upcoming {
             guard let owner = trip.owner, let city = FriendLocation.city(for: trip, today: today) else { continue }
@@ -195,19 +233,16 @@ struct FriendsView: View {
         return content
     }
 
-    private func fit(_ content: MapContent) {
-        map.insets = EdgeInsets(top: 40, leading: 40, bottom: 40, trailing: 40)
-        DispatchQueue.main.async {
-            if content.allPoints.isEmpty { map.setCamera(.world, animated: false) }
-            else { map.fit(content.markers.map(\.point), maxZoom: 4, animated: true) }
-        }
+    private func fit(animated: Bool) {
+        let content = mapContent(active: friendTrips(.active), upcoming: friendTrips(.upcoming))
+        if content.markers.isEmpty { map.showWorld(animated: animated) }
+        else { map.fit(content.markers.map(\.point), maxZoom: 4, animated: animated) }
     }
 }
 
 struct FriendTripRow: View {
     let trip: Trip
     let today: DayKey
-    var isHighlighted = false
 
     var body: some View {
         HStack(spacing: 12) {
@@ -219,8 +254,6 @@ struct FriendTripRow: View {
                     .font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
             }
         }
-        .padding(.vertical, 2)
-        .listRowBackground(isHighlighted ? Color.accentColor.opacity(0.12) : nil)
         .accessibilityElement(children: .combine)
     }
 
@@ -240,81 +273,64 @@ struct FriendTripRow: View {
 
 struct FriendDetailView: View {
     let friend: FriendProfile
+    let onBack: () -> Void
     @Environment(AppState.self) private var app
-    @State private var controller = MapController()
+    @State private var map = MapController()
+
+    private var stats: FootprintsStats { FootprintsCalculator.compute(trips: friend.trips, today: app.today) }
+
+    private func fit(animated: Bool) {
+        let points = stats.mapPoints
+        if points.isEmpty { map.showWorld(animated: animated) }
+        else { map.fit(points, maxZoom: 4, animated: animated) }
+    }
 
     var body: some View {
-        let stats = FootprintsCalculator.compute(trips: friend.trips, today: app.today)
+        let stats = stats
         let trips = friend.trips.sorted { $0.startDay > $1.startDay }
-        ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
-                VStack(spacing: 8) {
-                    FriendAvatar(friend: friend, size: 84)
-                    Text(friend.name).font(.title2.weight(.bold))
-                    Text("\(friend.handle) · \(friend.homeCity)").font(.subheadline).foregroundStyle(.secondary)
-                    if friend.isSample {
-                        StatusBadge(text: "Fictional sample profile")
+        MapPanelScreen(map: map, onReady: { fit(animated: false) }) {
+            AtlasMapView(controller: map, content: stats.mapContent, highlightedCountries: stats.visitedCountryCodes, showsCountryLabels: false)
+        } controls: {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show everywhere \(friend.firstName) has been") {
+                fit(animated: true)
+            }
+        } callout: {
+            EmptyView()
+        } panel: { bottomInset in
+            PanelHeader(eyebrow: "SHARED FOOTPRINTS", eyebrowColor: Palette.friend(friend.colorIndex), title: friend.name,
+                        subtitle: "\(friend.handle) · \(friend.homeCity)",
+                        detail: friend.isSample ? "Fictional sample profile" : nil, onBack: onBack) {
+                FriendAvatar(friend: friend, size: 44)
+            } chips: {
+                EmptyView()
+            }
+            PanelScroll(bottomInset: bottomInset) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HeadlineGrid(items: [
+                        ("Countries", "\(stats.countryCount)", "globe"),
+                        ("Cities", "\(stats.cityCount)", "building.2"),
+                        ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
+                        ("Distance", Format.distance(km: stats.totalDistanceKm), "point.topleft.down.to.point.bottomright.curvepath"),
+                    ])
+                    Text("Calculated only from what \(friend.firstName) chose to share.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                }
+                if !trips.isEmpty {
+                    DetailSection(title: "Trips") {
+                        PanelRows(items: trips) { app.friendsPath.open(.trip($0.id)) } row: { TripListRow(trip: $0) }
                     }
                 }
-                .frame(maxWidth: .infinity)
-
-                DetailSection(title: "Shared Footprints") {
-                    VStack(spacing: 10) {
-                        let content = MapContent(routes: MapContentBuilder.routes(for: stats.journeys), markers: [])
-                        AtlasMapView(controller: controller, content: content, highlightedCountries: stats.visitedCountryCodes, interactive: false, showsCountryLabels: false)
-                            .frame(height: 180)
-                            .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
-                            .allowsHitTesting(false)
-                            .onAppear {
-                                controller.insets = EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-                                DispatchQueue.main.async {
-                                    let pts = content.allPoints + stats.visitedCountryCodes.flatMap { WorldAtlas.shared.shapes(for: $0).map(\.labelPoint) }
-                                    if !pts.isEmpty { controller.fit(pts, maxZoom: 4, animated: false) }
-                                }
-                            }
-                        HeadlineGrid(items: [
-                            ("Countries", "\(stats.countryCount)", "globe"),
-                            ("Cities", "\(stats.cityCount)", "building.2"),
-                            ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
-                            ("Distance", Format.distance(km: stats.totalDistanceKm), "point.topleft.down.to.point.bottomright.curvepath"),
-                        ])
-                        Text("Calculated only from what \(friend.firstName) chose to share.")
-                            .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-
-                DetailSection(title: "Trips") {
-                    VStack(spacing: 0) {
-                        ForEach(Array(trips.enumerated()), id: \.element.id) { i, trip in
-                            NavigationLink(value: FriendsRoute.trip(trip.id)) {
-                                HStack {
-                                    TripListRow(trip: trip)
-                                    Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                                }
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                            }
-                            .buttonStyle(.plain)
-                            if i < trips.count - 1 { Divider().padding(.leading, 66) }
-                        }
-                    }
-                    .cardBackground()
-                }
-
                 let mine = friend.participations.compactMap(\.trip)
                 if !mine.isEmpty {
                     DetailSection(title: "You Share With \(friend.firstName)") {
                         VStack(spacing: 0) {
-                            ForEach(mine) { TripListRow(trip: $0).padding(.horizontal, 14).padding(.vertical, 8) }
+                            ForEach(mine) { TripListRow(trip: $0).padding(.horizontal, 14).padding(.vertical, 9) }
                         }
                         .cardBackground()
                     }
                 }
             }
-            .padding(Metrics.hPadding)
         }
-        .background(Color(.systemGroupedBackground))
-        .navigationTitle(friend.firstName)
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

@@ -40,9 +40,9 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | Tab | What it does |
 |---|---|
 | **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
-| **Friends** | Fictional friends' shared trips, sharing permissions, and a privacy explainer. |
+| **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
-| **Footprints** | World map plus statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
+| **Footprints** | The same layout: every route and visited country on the map, with a panel of statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
 
 ## Swift Student Challenge package
 

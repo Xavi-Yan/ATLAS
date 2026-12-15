@@ -118,26 +118,11 @@ struct FilterChips: View {
     @Binding var selection: MapFilter
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                ForEach(MapFilter.allCases) { filter in
-                    let selected = filter == selection
-                    Button {
-                        selection = filter
-                    } label: {
-                        Label(filter.title, systemImage: filter.symbol)
-                            .labelStyle(.titleOnly)
-                            .font(.footnote.weight(.semibold))
-                            .padding(.horizontal, 12).padding(.vertical, 7)
-                            .foregroundStyle(selected ? Color(.systemBackground) : .primary)
-                            .background(selected ? AnyShapeStyle(Color.primary) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .capsule)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
+        PanelChipRow {
+            ForEach(MapFilter.allCases) { filter in
+                PanelChip(title: filter.title, isSelected: filter == selection) { selection = filter }
             }
         }
-        .scrollIndicators(.hidden)
         .sensoryFeedback(.selection, trigger: selection)
     }
 }

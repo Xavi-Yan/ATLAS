@@ -2,9 +2,14 @@ import SwiftUI
 
 /// Three destinations (Trip, Friends, Footprints) share the tab bar. "Add Trip" sits apart in its
 /// own circle and behaves as a button that presents the Create Trip sheet.
+///
+/// All three pages use `MapPanelScreen` and share one `SheetState`, so the panel stays the same
+/// size and in the same place when switching tabs.
 struct RootTabView: View {
     @Environment(AppState.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+
+    @State private var sheet = SheetState()
 
     var body: some View {
         @Bindable var app = app
@@ -22,6 +27,7 @@ struct RootTabView: View {
                 Color.clear
             }
         }
+        .environment(sheet)
         .sheet(isPresented: $app.isCreatingTrip) {
             CreateTripView()
         }
@@ -50,6 +56,10 @@ struct RootTabView: View {
             set: { newValue in
                 if newValue == .add {
                     app.isCreatingTrip = true
+                } else if newValue == app.selectedTab {
+                    // Tapping the current tab returns to its first page.
+                    if newValue == .friends { app.friendsPath.goToRoot() }
+                    if newValue == .footprints { app.footprintsPath.goToRoot() }
                 } else {
                     app.selectedTab = newValue
                 }

@@ -72,13 +72,12 @@ struct ItinerarySheetRoot: View {
     let onCity: (String) -> Void
     let onOpenMemory: (Memory) -> Void
     let onMarkPastDone: () -> Void
+    var onBack: (() -> Void)? = nil
     @ViewBuilder var tripMenu: () -> AnyView
 
     var body: some View {
         VStack(spacing: 0) {
             headerView
-                .sheetDraggable()
-            Divider().opacity(0.5)
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
@@ -131,62 +130,19 @@ struct ItinerarySheetRoot: View {
     // MARK: Header
 
     private var headerView: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(header.eyebrow)
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(header.eyebrowColor)
-                        .tracking(0.6)
-                    Button(action: onPicker) {
-                        HStack(spacing: 5) {
-                            Text(trip.name)
-                                .font(.title2.weight(.bold))
-                                .foregroundStyle(.primary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.7)
-                            if showsPicker {
-                                Image(systemName: "chevron.down.circle.fill")
-                                    .font(.body)
-                                    .foregroundStyle(.secondary, Color(.tertiarySystemFill))
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!showsPicker)
-                    .accessibilityHint(showsPicker ? "Choose another trip" : "")
-                    Text("\(trip.dateRangeText) · \(trip.destinationSummary)")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                    Text(ItineraryBuilder.countsText(for: trip, permissions: permissions))
-                        .font(.footnote.weight(.medium).monospacedDigit())
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 0)
-                HStack(spacing: 8) {
-                    if !isReadOnly && trip.hasItinerary {
-                        Menu { AddMenuContent(onAdd: onAdd) } label: {
-                            Image(systemName: "plus")
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 34, height: 34)
-                                .background(Color.accentColor, in: .circle)
-                        }
-                        .accessibilityLabel("Add to trip")
-                    }
-                    Menu { tripMenu() } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .frame(width: 34, height: 34)
-                            .background(Color(.tertiarySystemFill), in: .circle)
-                    }
-                    .accessibilityLabel("Trip options")
-                }
+        PanelHeader(eyebrow: header.eyebrow, eyebrowColor: header.eyebrowColor, title: trip.name,
+                    subtitle: "\(trip.dateRangeText) · \(trip.destinationSummary)",
+                    detail: ItineraryBuilder.countsText(for: trip, permissions: permissions),
+                    onBack: onBack,
+                    onTitleTap: showsPicker ? onPicker : nil,
+                    titleHint: "Choose another trip") {
+            if !isReadOnly && trip.hasItinerary {
+                Menu { AddMenuContent(onAdd: onAdd) } label: { PanelIcon(symbol: "plus", isProminent: true) }
+                    .accessibilityLabel("Add to trip")
             }
+            Menu { tripMenu() } label: { PanelIcon(symbol: "ellipsis") }
+                .accessibilityLabel("Trip options")
+        } chips: {
             if activeTripCount > 1 {
                 Button(action: onPicker) {
                     Label("\(activeTripCount) trips are active now. Switch", systemImage: "rectangle.stack")
@@ -196,28 +152,23 @@ struct ItinerarySheetRoot: View {
             }
             let cities = trip.cityNames
             if cities.count > 1 {
-                ScrollView(.horizontal) {
-                    HStack(spacing: 6) {
-                        ForEach(cities, id: \.self) { city in
-                            Button { onCity(city) } label: {
-                                Label(city, systemImage: "scope")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10).padding(.vertical, 5)
-                                    .background(Color(.tertiarySystemFill), in: .capsule)
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Focus map on \(city)")
+                PanelChipRow {
+                    ForEach(cities, id: \.self) { city in
+                        Button { onCity(city) } label: {
+                            Label(city, systemImage: "scope")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 10).padding(.vertical, 5)
+                                .background(Color(.tertiarySystemFill), in: .capsule)
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Focus map on \(city)")
                     }
                 }
-                .scrollIndicators(.hidden)
             }
             if trip.hasItinerary {
                 FilterChips(selection: $filter)
             }
         }
-        .padding(.horizontal, Metrics.hPadding)
-        .padding(.bottom, 10)
     }
 
     private var reviewBanner: some View {

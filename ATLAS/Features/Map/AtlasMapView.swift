@@ -46,7 +46,7 @@ final class MapController {
         let availH = max(80, viewSize.height - insets.top - insets.bottom)
         let w = max(rect.width, 1e-7), h = max(rect.height, 1e-7)
         let fitScale = min(availW / w, availH / h) * 0.84
-        let zoom = min(log2(fitScale / 256), fitMaxZoom)
+        let zoom = max(min(log2(fitScale / 256), fitMaxZoom), minZoom)
         let s = 256 * pow(2, zoom)
         let visibleCenter = CGPoint(x: insets.leading + availW / 2, y: insets.top + availH / 2)
         let dx = visibleCenter.x - viewSize.width / 2, dy = visibleCenter.y - viewSize.height / 2
@@ -55,6 +55,15 @@ final class MapController {
 
     func fit(coordinates: [GeoCoordinate], maxZoom: Double = 14, animated: Bool = true) {
         fit(coordinates.map(MapProjection.project), maxZoom: maxZoom, animated: animated)
+    }
+
+    /// Centers the world in the visible (uncovered) part of the map.
+    func showWorld(animated: Bool = true) {
+        let zoom = max(MapCamera.world.zoom, minZoom)
+        let s = 256 * pow(2, zoom)
+        let dx = (insets.leading - insets.trailing) / 2, dy = (insets.top - insets.bottom) / 2
+        let c = MapCamera.world.center
+        setCamera(MapCamera(center: CGPoint(x: c.x - dx / s, y: c.y - dy / s), zoom: zoom), animated: animated)
     }
 
     func zoom(by delta: Double) {

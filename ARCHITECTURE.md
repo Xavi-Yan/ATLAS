@@ -9,11 +9,11 @@ ATLAS/
   Persistence/    SampleDataSeeder (versioned, idempotent)
   Services/       Pure logic: TripSelector, ItineraryBuilder, FootprintsCalculator,
                   PlaceCatalog/PlaceResolver, Geo, Formatters
-  Components/     Design tokens, shared views, form helpers
+  Components/     Design tokens, MapPanel (shared page layout), shared views, form helpers
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
   Resources/      world.atlasmap (offline map), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (46 tests)
+ATLASTests/       Swift Testing suites (52 tests)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
@@ -86,9 +86,14 @@ Lifecycle depends only on dates. It never depends on the status of individual re
   - Labels appear only at higher zoom levels.
 - **Interaction.** Hit-testing for routes and markers happens in screen space. Pan has momentum, which is disabled under Reduce Motion. Pinch zoom is anchored at the touch point.
 
-### Bottom sheet (`Features/Trip/TripSheet.swift`)
+### Shared map-and-panel layout (`Components/MapPanel.swift`)
 
-ATLAS uses a custom three-detent sheet (compact, medium, large) instead of `.sheet`, so the tab bar stays visible and the map stays interactive behind it. Only the header drags the sheet, so the scrolling itinerary never fights the gesture. The grabber is an accessibility-adjustable control.
+Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.
+
+- **One panel position.** `RootTabView` owns a single `SheetState` and shares it through the environment, so the panel keeps its size and place when switching tabs. Each page keeps its own `MapController`, so every map remembers where it was left.
+- **Why a custom panel.** It has three heights (compact, medium, large) and replaces `.sheet`, so the tab bar stays visible and the map stays interactive behind it. Only the header drags it, so scrolling content never fights the gesture. If the system cancels a drag, the panel still snaps to a height. The grabber is an accessibility-adjustable control.
+- **Pages inside a tab.** `PanelStack` opens a friend or a past trip on top of the tab's first page with a cross-fade, so the panel doesn't move. The back button, a swipe from the left edge, or tapping the current tab again goes back. The open pages are stored in `AppState.friendsPath` and `footprintsPath`.
+- **Performance.** Only small wrapper views read the live panel height, so dragging doesn't redraw the map.
 
 ### Search (`PlaceCatalog`)
 

@@ -2,7 +2,7 @@
 
 ## Principles
 
-1. **The map is the home screen.** Inspired by Flighty, the trip is something you *see*. The itinerary sheet sits over the map and never fully hides it, and the tab bar stays visible.
+1. **The map is the home screen.** Inspired by Flighty, the trip is something you *see*. Trip, Friends and Footprints all use the same layout: a full-screen map with a content panel over it. The panel never fully hides the map, and the tab bar stays visible.
 2. **One timeline.** Transport, stays, places and restaurants share one chronological list, grouped by local day. A stay is one record that shows up twice: as a check-in and as a check-out.
 3. **Honest data.**
    - ATLAS never invents operational status such as delays or gates.
@@ -10,7 +10,7 @@
    - Approximate routes are drawn dashed. Straight-line fallbacks are drawn dotted.
    - Sample data is labelled as illustrative.
 4. **Private by default.** Sharing is opt-in per trip and per category. Addresses, reservation references, notes, photos and real-time location are never shared. A friend's status line says "Maya's plan: Lisbon", not "Maya is in Lisbon".
-5. **Native first.** The app uses system components where they fit: Form, List, `searchable`, PhotosPicker, `sensoryFeedback`, Liquid Glass controls and the `Tab` API. Custom components exist only where the system has no equivalent: the offline map and the always-visible sheet.
+5. **Native first.** The app uses system components where they fit: Form, List, `searchable`, PhotosPicker, `sensoryFeedback`, Liquid Glass controls and the `Tab` API. Custom components exist only where the system has no equivalent: the offline map and the always-visible panel.
 
 ## Visual language
 
@@ -38,7 +38,8 @@
 ## Interaction
 
 - **Tab bar.** Trip, Friends and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
-- **Sheet detents.**
+- **One frame, three pages.** Switching tabs changes only the content. The panel keeps its height, and the title, buttons and chips stay in the same places. Opening a friend or a past trip keeps the same frame too.
+- **Panel heights.**
   - *Compact*: the header only, so the whole map is visible.
   - *Medium*: the default.
   - *Large*: maximum list space.
@@ -50,7 +51,7 @@
 ## Accessibility
 
 - Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.
-- The sheet grabber is adjustable, so VoiceOver users can swipe up or down to change the detent.
+- The panel grabber is adjustable, so VoiceOver users can swipe up or down to change the detent.
 - With Reduce Motion on, camera moves happen without animation and pan momentum is disabled.
 - Colour is never the only signal: modes have distinct SF Symbols, and statuses have text.
 - The rating control reports the selected star.

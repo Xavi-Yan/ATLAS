@@ -34,14 +34,14 @@ enum EditorRequest: Identifiable {
 struct TripOverviewScreen: View {
     let trip: Trip
     let mode: TripScreenMode
+    /// Returns to the page this trip was opened from; nil on the Trip tab itself.
+    let onBack: (() -> Void)?
 
     @Environment(AppState.self) private var app
     @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(SheetState.self) private var sheet
 
     @State private var map = MapController()
-    @State private var sheet = SheetState()
     @State private var addSession = AddSession()
     @State private var filter: MapFilter = .all
     @State private var selection: MapTarget?
@@ -54,67 +54,40 @@ struct TripOverviewScreen: View {
     @State private var showingPicker = false
     @State private var selectionFeedback = 0
 
+    /// `initialItem` opens the trip with that item's details already showing.
+    init(trip: Trip, mode: TripScreenMode, initialItem: ItineraryRef? = nil, onBack: (() -> Void)? = nil) {
+        self.trip = trip
+        self.mode = mode
+        self.onBack = onBack
+        _detailRef = State(initialValue: initialItem)
+        _selection = State(initialValue: initialItem.map(MapTarget.item))
+    }
+
     private var permissions: SharingPermissions? {
         if case .shared = mode { return trip.sharedPermissions }
         return nil
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let topInset = geo.safeAreaInsets.top
-            let bottomInset = geo.safeAreaInsets.bottom
-            let fullHeight = geo.size.height + topInset + bottomInset
-            let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
-
-            ZStack(alignment: .bottom) {
-                AtlasMapView(controller: map, content: content, selection: selection, onSelect: selectFromMap)
-                    .ignoresSafeArea()
-
-                mapControls(content: content)
-                    .padding(.top, topInset + (isPushed ? 52 : 8))
-                    .padding(.trailing, 14)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                    .ignoresSafeArea()
-                    .opacity(sheet.detent == .large ? 0 : 1)
-
-                if let target = selection, detailRef == nil, sheet.detent != .large, let entry = entry(for: target) {
-                    SelectionCallout(entry: entry) { if case .item(let ref) = target { open(ref) } }
-                        onClose: { selection = nil }
-                        .padding(.horizontal, 14)
-                        .padding(.bottom, sheet.currentHeight - bottomInset + 10)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
-
-                sheetView(bottomInset: bottomInset)
-                    .frame(height: sheet.currentHeight, alignment: .top)
-                    .frame(maxWidth: .infinity)
-                    .background(Color(.systemBackground))
-                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner, topTrailingRadius: Metrics.sheetCorner, style: .continuous))
-                    .shadow(color: .black.opacity(0.25), radius: 18, y: -2)
-                    .offset(y: bottomInset)
+        let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
+        MapPanelScreen(map: map, onReady: positionCamera) {
+            AtlasMapView(controller: map, content: content, selection: selection, onSelect: selectFromMap)
+        } controls: {
+            mapControls
+        } callout: {
+            if let target = selection, detailRef == nil, let entry = entry(for: target) {
+                MapCallout(symbol: entry.symbol, color: entry.color, title: entry.title,
+                           subtitle: [entry.day.weekdayText, entry.timeText].compactMap { $0 }.joined(separator: " · "),
+                           onOpen: { if case .item(let ref) = target { open(ref) } },
+                           onClose: { withAnimation(.snappy) { selection = nil } })
             }
-            .environment(sheet)
-            .onAppear {
-                configureSheet(fullHeight: fullHeight, top: topInset, bottom: bottomInset)
-                updateMapInsets(top: topInset, bottom: bottomInset)
-            }
-            .onChange(of: geo.size) { _, _ in
-                configureSheet(fullHeight: fullHeight, top: topInset, bottom: bottomInset)
-                updateMapInsets(top: topInset, bottom: bottomInset)
-            }
-            .onChange(of: sheet.detent) { _, _ in updateMapInsets(top: topInset, bottom: bottomInset) }
-            .task(id: trip.id) {
-                try? await Task.sleep(for: .milliseconds(60))
-                fitTrip(animated: false)
-            }
-            .onChange(of: filter) { _, _ in
-                if let selection, entry(for: selection).map({ filter.includes($0.category) }) == false { self.selection = nil }
-                fitTrip(animated: true)
-            }
+        } panel: { bottomInset in
+            panelContent(bottomInset: bottomInset)
         }
-        .toolbar(isPushed ? .visible : .hidden, for: .navigationBar)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .navigationBarTitleDisplayMode(.inline)
+        .onChange(of: filter) { _, _ in
+            if let selection, entry(for: selection).map({ filter.includes($0.category) }) == false { self.selection = nil }
+            fitTrip(animated: true)
+        }
         .sensoryFeedback(.selection, trigger: selectionFeedback)
         .sheet(item: $editor) { request in
             EditorSheet(request: request, trip: trip, session: addSession) { ref in
@@ -144,17 +117,13 @@ struct TripOverviewScreen: View {
         }
     }
 
-    private var isPushed: Bool { if case .home = mode { return false } else { return true } }
+    // MARK: Panel
 
-    // MARK: Sheet
-
-    @ViewBuilder
-    private func sheetView(bottomInset: CGFloat) -> some View {
+    private func panelContent(bottomInset: CGFloat) -> some View {
         VStack(spacing: 0) {
-            SheetGrabber()
             if let ref = detailRef {
                 RecordDetailHost(ref: ref, trip: trip, isReadOnly: mode.isReadOnly, permissions: permissions,
-                                 bottomInset: bottomInset + 16,
+                                 bottomInset: bottomInset,
                                  onBack: closeDetail,
                                  onEdit: { editor = .edit(ref) },
                                  onDelete: { pendingDelete = ref },
@@ -172,7 +141,7 @@ struct TripOverviewScreen: View {
                     selection: selection,
                     isReadOnly: mode.isReadOnly,
                     permissions: permissions,
-                    bottomInset: bottomInset + 16,
+                    bottomInset: bottomInset,
                     duePlans: mode.isReadOnly ? 0 : duePlanCount,
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
                     activeTripCount: { if case .home(let s) = mode { return s.activeTrips.count } else { return 0 } }(),
@@ -182,6 +151,7 @@ struct TripOverviewScreen: View {
                     onCity: focusCity,
                     onOpenMemory: { memoryToShow = $0 },
                     onMarkPastDone: { confirmMarkDone = true },
+                    onBack: onBack,
                     tripMenu: { AnyView(tripMenu) })
                 .transition(.move(edge: .leading).combined(with: .opacity))
             }
@@ -242,8 +212,8 @@ struct TripOverviewScreen: View {
 
     // MARK: Map controls
 
-    private func mapControls(content: MapContent) -> some View {
-        VStack(spacing: 10) {
+    private var mapControls: some View {
+        Group {
             MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show entire trip") {
                 selection = nil
                 fitTrip(animated: true)
@@ -313,6 +283,10 @@ struct TripOverviewScreen: View {
         map.fit(points, maxZoom: 13.5)
     }
 
+    private func positionCamera() {
+        if let detailRef { focus(.item(detailRef)) } else { fitTrip(animated: false) }
+    }
+
     private func fitTrip(animated: Bool) {
         let content = MapContentBuilder.content(for: trip, filter: filter, permissions: permissions)
         let onlyDestinations = content.routes.isEmpty && content.markers.allSatisfy { $0.target == nil }
@@ -321,7 +295,7 @@ struct TripOverviewScreen: View {
         } else if !trip.destinations.isEmpty {
             map.fit(coordinates: trip.destinations.map(\.coordinate), maxZoom: 5, animated: animated)
         } else {
-            map.setCamera(.world, animated: animated)
+            map.showWorld(animated: animated)
         }
     }
 
@@ -329,21 +303,6 @@ struct TripOverviewScreen: View {
         if filter != .all && !filter.includes(ref.category) { filter = .all }
         withAnimation(.snappy) { selection = .item(ref) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focus(.item(ref)) }
-    }
-
-    private func configureSheet(fullHeight: CGFloat, top: CGFloat, bottom: CGFloat) {
-        sheet.reduceMotion = reduceMotion
-        let compact = 150 + bottom
-        sheet.heights = [
-            .compact: compact,
-            .medium: max(compact + 140, fullHeight * 0.5),
-            .large: fullHeight - top - (isPushed ? 52 : 12),
-        ]
-    }
-
-    private func updateMapInsets(top: CGFloat, bottom: CGFloat) {
-        map.insets = EdgeInsets(top: top + (isPushed ? 64 : 24), leading: 36,
-                                bottom: min(sheet.restingHeight, sheet.height(.medium)) + 24, trailing: 66)
     }
 
     // MARK: Mutations
@@ -374,9 +333,17 @@ struct TripOverviewScreen: View {
 
     private func deleteTrip() {
         if app.manualTripID == trip.id { app.manualTripID = nil }
-        context.delete(trip)
-        try? context.save()
-        if isPushed { dismiss() }
+        guard let onBack else {
+            context.delete(trip)
+            try? context.save()
+            return
+        }
+        // Leave first, so no visible page is still reading the trip when it is deleted.
+        onBack()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            context.delete(trip)
+            try? context.save()
+        }
     }
 }
 
@@ -402,35 +369,4 @@ enum PlanReview {
 final class AddSession {
     var lastDay: DayKey?
     var lastCity: CatalogEntry?
-}
-
-/// Compact card above the sheet for an item selected on the map.
-struct SelectionCallout: View {
-    let entry: ItineraryEntry
-    let onOpen: () -> Void
-    let onClose: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            CategoryIcon(symbol: entry.symbol, color: entry.color, size: 36)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text([entry.day.weekdayText, entry.timeText].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer(minLength: 4)
-            Button("Details", action: onOpen)
-                .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-            Button(action: onClose) {
-                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
-                    .frame(width: 28, height: 28)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Clear selection")
-        }
-        .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
-    }
 }

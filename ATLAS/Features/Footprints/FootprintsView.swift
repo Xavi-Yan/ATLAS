@@ -1,175 +1,144 @@
 import SwiftUI
 import SwiftData
 
-enum FootprintsRoute: Hashable {
-    case trip(UUID)
+nonisolated enum FootprintsRoute: Hashable {
+    case trip(UUID, item: ItineraryRef? = nil)
 }
 
-/// Lifetime travel history and statistics, all computed from persisted records.
+/// Lifetime travel history and statistics, on the same map-and-panel layout as the Trip page.
 struct FootprintsView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \Trip.startDayKey) private var allTrips: [Trip]
+
+    var body: some View {
+        @Bindable var app = app
+        PanelStack(path: $app.footprintsPath) {
+            FootprintsHomeView(trips: allTrips.filter(\.isMine))
+                .tint(Palette.footprints)
+        } page: { route in
+            switch route {
+            case .trip(let id, let item):
+                if let trip = allTrips.first(where: { $0.id == id }) {
+                    TripOverviewScreen(trip: trip, mode: .pushed, initialItem: item) { app.footprintsPath.goBack() }
+                }
+            }
+        }
+        // Close pages whose trip was deleted (for example by Reset Sample Data).
+        .onChange(of: allTrips.map(\.id)) { _, ids in
+            let existing = Set(ids)
+            app.footprintsPath.removeAll {
+                switch $0 {
+                case .trip(let id, _): !existing.contains(id)
+                }
+            }
+        }
+    }
+}
+
+/// Everything here is computed from persisted records.
+private struct FootprintsHomeView: View {
+    let trips: [Trip]
+
+    @Environment(AppState.self) private var app
+    @State private var map = MapController()
     @State private var year: Int?
-    @State private var showingMap = false
+    @State private var selection: MapTarget?
     @State private var showingAbout = false
 
-    private var myTrips: [Trip] { allTrips.filter(\.isMine) }
+    private var stats: FootprintsStats { FootprintsCalculator.compute(trips: trips, year: year, today: app.today) }
 
     var body: some View {
-        let stats = FootprintsCalculator.compute(trips: myTrips, year: year, today: app.today)
-        let years = FootprintsCalculator.compute(trips: myTrips, today: app.today).availableYears
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 26) {
-                    yearPicker(years)
-                    FootprintsMapCard(stats: stats) { showingMap = true }
-                    HeadlineGrid(items: [
-                        ("Countries", "\(stats.countryCount)", "globe"),
-                        ("Cities", "\(stats.cityCount)", "building.2"),
-                        ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
-                        ("Journeys", "\(stats.journeyCount)", "point.topleft.down.to.point.bottomright.curvepath"),
-                    ])
-                    TransportStatsSection(stats: stats)
-                    StayStatsSection(stats: stats)
-                    PlaceStatsSection(stats: stats)
-                    DiningStatsSection(stats: stats)
-                    CountriesSection(stats: stats)
-                    TripsByYearSection(trips: stats.completedTrips)
-                    Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.horizontal, Metrics.hPadding)
-                .padding(.bottom, 30)
+        let stats = stats
+        let years = year == nil ? stats.availableYears : FootprintsCalculator.compute(trips: trips, today: app.today).availableYears
+        MapPanelScreen(map: map, onReady: { fit(animated: false) }) {
+            AtlasMapView(controller: map, content: stats.mapContent, selection: selection,
+                         highlightedCountries: stats.visitedCountryCodes) { target in
+                withAnimation(.snappy) { selection = target }
             }
-            .background(Color(.systemGroupedBackground))
-            .navigationTitle("ATLAS Footprints")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("About ATLAS", systemImage: "info.circle") { showingAbout = true }
-                }
+        } controls: {
+            MapControlButton(symbol: "arrow.up.left.and.down.right.magnifyingglass", label: "Show everywhere I've been") {
+                selection = nil
+                fit(animated: true)
             }
-            .navigationDestination(for: FootprintsRoute.self) { route in
-                switch route {
-                case .trip(let id):
-                    if let trip = allTrips.first(where: { $0.id == id }) {
-                        TripOverviewScreen(trip: trip, mode: .pushed)
+        } callout: {
+            if case .item(.journey(let id)) = selection, let journey = stats.journeys.first(where: { $0.id == id }) {
+                MapCallout(symbol: journey.mode.symbol, color: journey.mode.color, title: journey.title,
+                           subtitle: "\(journey.departureDay.mediumText) · \(journey.routeText)",
+                           onOpen: { if let trip = journey.trip { app.footprintsPath.open(.trip(trip.id, item: .journey(id))) } },
+                           onClose: { withAnimation(.snappy) { selection = nil } })
+            }
+        } panel: { bottomInset in
+            header(stats: stats, years: years)
+            PanelScroll(bottomInset: bottomInset) {
+                HeadlineGrid(items: [
+                    ("Countries", "\(stats.countryCount)", "globe"),
+                    ("Cities", "\(stats.cityCount)", "building.2"),
+                    ("Trips", "\(stats.completedTrips.count)", "suitcase.rolling"),
+                    ("Journeys", "\(stats.journeyCount)", "point.topleft.down.to.point.bottomright.curvepath"),
+                ])
+                TransportStatsSection(stats: stats)
+                StayStatsSection(stats: stats)
+                PlaceStatsSection(stats: stats)
+                DiningStatsSection(stats: stats)
+                CountriesSection(stats: stats)
+                TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
+                Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .onChange(of: year) { _, _ in
+            selection = nil
+            fit(animated: true)
+        }
+        .onChange(of: years) { _, years in
+            // The last trip of the selected year was deleted or reopened.
+            if let year, !years.contains(year) { select(year: nil) }
+        }
+        .onChange(of: stats.journeyCount) { _, _ in fit(animated: true) }
+        .sheet(isPresented: $showingAbout) { AboutView() }
+    }
+
+    private func header(stats: FootprintsStats, years: [Int]) -> some View {
+        let tripCount = stats.completedTrips.count
+        return PanelHeader(eyebrow: year.map { "IN \($0)" } ?? "ALL TIME", eyebrowColor: Palette.footprints, title: "Footprints",
+                           subtitle: tripCount == 0 ? "No completed trips yet"
+                               : "\(Format.count(tripCount, "trip")) · \(Format.distance(km: stats.totalDistanceKm))",
+                           detail: "Only travel you've marked done") {
+            Button { showingAbout = true } label: { PanelIcon(symbol: "info") }
+                .buttonStyle(.plain)
+                .accessibilityLabel("About ATLAS")
+        } chips: {
+            if !years.isEmpty {
+                PanelChipRow {
+                    PanelChip(title: "All Time", isSelected: year == nil) { select(year: nil) }
+                    ForEach(years, id: \.self) { y in
+                        PanelChip(title: String(y), isSelected: year == y) { select(year: y) }
                     }
                 }
+                .sensoryFeedback(.selection, trigger: year)
             }
-            .fullScreenCover(isPresented: $showingMap) {
-                FootprintsFullMap(stats: stats)
-            }
-            .sheet(isPresented: $showingAbout) { AboutView() }
         }
-        .tint(Palette.footprints)
     }
 
-    private func yearPicker(_ years: [Int]) -> some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 6) {
-                yearChip("All Time", value: nil)
-                ForEach(years, id: \.self) { yearChip(String($0), value: $0) }
-            }
-        }
-        .scrollIndicators(.hidden)
-        .sensoryFeedback(.selection, trigger: year)
+    private func select(year newYear: Int?) {
+        withAnimation(.snappy) { year = newYear }
     }
 
-    private func yearChip(_ title: String, value: Int?) -> some View {
-        let selected = year == value
-        return Button { withAnimation(.snappy) { year = value } } label: {
-            Text(title)
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .foregroundStyle(selected ? .white : .primary)
-                .background(selected ? AnyShapeStyle(Palette.footprints) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+    private func fit(animated: Bool) {
+        let points = stats.mapPoints
+        if points.isEmpty { map.showWorld(animated: animated) }
+        else { map.fit(points, maxZoom: 4, animated: animated) }
     }
 }
 
-// MARK: - Map
+extension FootprintsStats {
+    /// Routes travelled, for the map behind the panel.
+    var mapContent: MapContent { MapContent(routes: MapContentBuilder.routes(for: journeys), markers: []) }
 
-struct FootprintsMapCard: View {
-    let stats: FootprintsStats
-    let onExpand: () -> Void
-    @State private var controller = MapController()
-
-    var body: some View {
-        let content = MapContent(routes: MapContentBuilder.routes(for: stats.journeys), markers: [])
-        ZStack(alignment: .bottomTrailing) {
-            AtlasMapView(controller: controller, content: content, highlightedCountries: stats.visitedCountryCodes,
-                         interactive: false, showsCountryLabels: false)
-                .frame(height: 230)
-                .allowsHitTesting(false)
-            Button(action: onExpand) {
-                Label("Explore", systemImage: "arrow.up.left.and.arrow.down.right")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10).padding(.vertical, 7)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.white)
-            .glassEffect(.regular.interactive(), in: .capsule)
-            .padding(10)
-        }
-        .clipShape(.rect(cornerRadius: 20, style: .continuous))
-        .contentShape(.rect)
-        .onTapGesture(perform: onExpand)
-        .onAppear { fit(content) }
-        .onChange(of: stats.journeyCount) { _, _ in fit(content) }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("World map. \(stats.countryCount) countries visited.")
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { onExpand() }
-    }
-
-    private func fit(_ content: MapContent) {
-        controller.insets = EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16)
-        DispatchQueue.main.async {
-            let points = content.allPoints + stats.visitedCountryCodes.flatMap { WorldAtlas.shared.shapes(for: $0).map(\.labelPoint) }
-            if points.isEmpty { controller.setCamera(MapCamera(center: CGPoint(x: 0.5, y: 0.42), zoom: 0.4), animated: false) }
-            else { controller.fit(points, maxZoom: 3.5, animated: false) }
-        }
-    }
-}
-
-struct FootprintsFullMap: View {
-    let stats: FootprintsStats
-    @Environment(\.dismiss) private var dismiss
-    @State private var controller = MapController()
-    @State private var selection: MapTarget?
-
-    var body: some View {
-        let content = MapContent(routes: MapContentBuilder.routes(for: stats.journeys), markers: [])
-        ZStack(alignment: .topTrailing) {
-            AtlasMapView(controller: controller, content: content, selection: selection, highlightedCountries: stats.visitedCountryCodes) { selection = $0 }
-                .ignoresSafeArea()
-            MapControlButton(symbol: "xmark", label: "Close") { dismiss() }
-                .padding()
-            if case .item(.journey(let id)) = selection, let j = stats.journeys.first(where: { $0.id == id }) {
-                HStack(spacing: 12) {
-                    CategoryIcon(symbol: j.mode.symbol, color: j.mode.color, size: 34)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(j.title).font(.subheadline.weight(.semibold))
-                        Text("\(j.routeText) · \(j.departureDay.mediumText)").font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                }
-                .padding(12)
-                .glassEffect(.regular, in: .rect(cornerRadius: 20, style: .continuous))
-                .padding()
-                .frame(maxHeight: .infinity, alignment: .bottom)
-            }
-        }
-        .onAppear {
-            controller.insets = EdgeInsets(top: 80, leading: 30, bottom: 80, trailing: 30)
-            DispatchQueue.main.async {
-                let pts = content.allPoints + stats.visitedCountryCodes.flatMap { WorldAtlas.shared.shapes(for: $0).map(\.labelPoint) }
-                if !pts.isEmpty { controller.fit(pts, maxZoom: 4, animated: false) }
-            }
-        }
+    /// Points the camera should include: every route and every visited country.
+    var mapPoints: [CGPoint] {
+        mapContent.allPoints + visitedCountryCodes.flatMap { WorldAtlas.shared.shapes(for: $0).map(\.labelPoint) }
     }
 }
 
@@ -183,9 +152,12 @@ struct HeadlineGrid: View {
             ForEach(items, id: \.0) { item in
                 VStack(alignment: .leading, spacing: 6) {
                     Image(systemName: item.2).font(.footnote.weight(.semibold)).foregroundStyle(Palette.footprints)
+                        .frame(height: 18)
                     Text(item.1)
                         .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
                     Text(item.0).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -309,8 +281,8 @@ struct TransportStatsSection: View {
                     VStack(spacing: 14) {
                         ForEach(TravelMode.allCases) { mode in
                             let count = stats.journeysByMode[mode] ?? 0
-                            BarRow(title: "\(mode.title)s · \(count)", symbol: mode.symbol, value: stats.distanceByMode[mode] ?? 0,
-                                   maxValue: maxDistance, valueText: Format.distance(km: stats.distanceByMode[mode] ?? 0), color: mode.color)
+                            BarRow(title: "\(mode.pluralTitle) · \(count)", symbol: mode.symbol, value: stats.distanceByMode[mode] ?? 0,
+                                   maxValue: maxDistance, valueText: count == 0 ? "None yet" : Format.distance(km: stats.distanceByMode[mode] ?? 0), color: mode.color)
                                 .opacity(count == 0 ? 0.45 : 1)
                         }
                     }
@@ -478,6 +450,7 @@ struct FlowFlags: View {
 
 struct TripsByYearSection: View {
     let trips: [Trip]
+    let onSelect: (Trip) -> Void
 
     var body: some View {
         DetailSection(title: "Trip History") {
@@ -489,21 +462,7 @@ struct TripsByYearSection: View {
                     ForEach(byYear.keys.sorted(by: >), id: \.self) { year in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(String(year)).font(.headline).padding(.horizontal, 4)
-                            VStack(spacing: 0) {
-                                let list = byYear[year]!.sorted { $0.startDay > $1.startDay }
-                                ForEach(Array(list.enumerated()), id: \.element.id) { i, trip in
-                                    NavigationLink(value: FootprintsRoute.trip(trip.id)) {
-                                        HStack {
-                                            TripListRow(trip: trip)
-                                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                                        }
-                                        .padding(.horizontal, 14).padding(.vertical, 8)
-                                    }
-                                    .buttonStyle(.plain)
-                                    if i < list.count - 1 { Divider().padding(.leading, 66) }
-                                }
-                            }
-                            .cardBackground()
+                            PanelRows(items: byYear[year]!.sorted { $0.startDay > $1.startDay }, onSelect: onSelect) { TripListRow(trip: $0) }
                         }
                     }
                 }

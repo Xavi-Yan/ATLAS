@@ -47,6 +47,9 @@ final class AppState {
     var isCreatingTrip = false
     var storeError: String?
     var today = DayKey.today()
+    /// Pages opened inside the Friends and Footprints tabs.
+    var friendsPath: [FriendsRoute] = []
+    var footprintsPath: [FootprintsRoute] = []
 
     /// A trip the user picked manually in the Trip tab; persisted across launches.
     var manualTripID: UUID? {

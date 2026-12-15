@@ -80,8 +80,8 @@ extension View {
             .tracking(0.6)
     }
 
-    /// A minimal rounded container on grouped backgrounds.
+    /// A minimal rounded container on the panel's plain background.
     func cardBackground() -> some View {
-        self.background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: Metrics.corner, style: .continuous))
+        self.background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Metrics.corner, style: .continuous))
     }
 }

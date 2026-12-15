@@ -8,13 +8,11 @@ struct TripHomeView: View {
 
     var body: some View {
         let selection = TripSelector.select(from: trips, manualID: app.manualTripID, today: app.today)
-        NavigationStack {
-            if let trip = selection.trip {
-                TripOverviewScreen(trip: trip, mode: .home(selection))
-                    .id(trip.id)
-            } else {
-                NoTripView(hasPastTrips: trips.contains { $0.isMine })
-            }
+        if let trip = selection.trip {
+            TripOverviewScreen(trip: trip, mode: .home(selection))
+                .id(trip.id)
+        } else {
+            NoTripView(hasPastTrips: trips.contains { $0.isMine })
         }
     }
 }
@@ -26,39 +24,41 @@ struct NoTripView: View {
     @State private var showingPicker = false
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            AtlasMapView(controller: map, content: MapContent(), interactive: true)
-                .ignoresSafeArea()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("NO UPCOMING TRIPS")
-                    .font(.caption.weight(.bold)).foregroundStyle(.secondary).tracking(0.6)
-                Text("Where to next?")
-                    .font(.title.weight(.bold))
-                Text("Create a trip to bring flights, trains, stays, places and restaurants together on one map and one timeline.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                Button {
-                    app.isCreatingTrip = true
-                } label: {
-                    Label("Add Trip", systemImage: "plus")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                if hasPastTrips {
-                    Button("Browse Past Trips") { showingPicker = true }
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
+        MapPanelScreen(map: map, onReady: { map.showWorld(animated: false) }) {
+            AtlasMapView(controller: map, content: MapContent())
+        } controls: {
+            EmptyView()
+        } callout: {
+            EmptyView()
+        } panel: { bottomInset in
+            PanelHeader(eyebrow: "NO UPCOMING TRIPS", title: "Where to next?", subtitle: "Plan a trip to see it here") {
+                EmptyView()
+            } chips: {
+                EmptyView()
+            }
+            PanelScroll(bottomInset: bottomInset) {
+                VStack(spacing: 14) {
+                    Text("Create a trip to bring flights, trains, stays, places and restaurants together on one map and one timeline.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button {
+                        app.isCreatingTrip = true
+                    } label: {
+                        Label("Add Trip", systemImage: "plus")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .buttonBorderShape(.capsule)
+                    if hasPastTrips {
+                        Button("Browse Past Trips") { showingPicker = true }
+                            .font(.subheadline.weight(.semibold))
+                    }
                 }
             }
-            .padding(20)
-            .background(Color(.systemBackground), in: .rect(cornerRadius: Metrics.sheetCorner, style: .continuous))
-            .padding(.horizontal, 12)
-            .padding(.bottom, 12)
         }
-        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $showingPicker) { TripPickerView() }
     }
 }

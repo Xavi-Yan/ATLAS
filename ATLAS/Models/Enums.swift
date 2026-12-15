@@ -63,6 +63,14 @@ nonisolated enum TravelMode: String, CaseIterable, Codable, Identifiable, Sendab
         }
     }
 
+    var pluralTitle: String {
+        switch self {
+        case .flight, .train, .drive: title + "s"
+        case .bus: "Buses"
+        case .ferry: "Ferries"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .flight: "airplane"
