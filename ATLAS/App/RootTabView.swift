@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Exactly four destinations: Trip, Friends, Add Trip, Passport.
-/// "Add Trip" behaves as a button that presents the Create Trip sheet.
+/// Three destinations (Trip, Friends, Passport) share the tab bar. "Add Trip" sits apart in its
+
 struct RootTabView: View {
     @Environment(AppState.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -18,7 +18,7 @@ struct RootTabView: View {
             Tab("Passport", systemImage: "globe.americas.fill", value: AppState.TabID.passport) {
                 PassportView()
             }
-            Tab("Add Trip", systemImage: "plus.circle.fill", value: AppState.TabID.add) {
+            Tab("Add Trip", systemImage: "plus", value: AppState.TabID.add, role: Self.separatedRole) {
                 Color.clear
             }
         }
@@ -35,6 +35,15 @@ struct RootTabView: View {
         }
     }
 
+    /// The role that makes the system draw a tab detached from the others. iOS 27 has a dedicated
+    /// one; on iOS 26 only the search role gets that placement.
+    private static var separatedRole: TabRole {
+        #if compiler(>=6.4)
+        if #available(iOS 27.0, *) { return .prominent }
+        #endif
+        return .search
+    }
+
     private var tabSelection: Binding<AppState.TabID> {
         Binding(
             get: { app.selectedTab },
@@ -47,6 +56,7 @@ struct RootTabView: View {
             })
     }
 }
+
 
 #Preview {
     RootTabView()
