@@ -15,11 +15,11 @@ struct RootTabView: View {
             Tab("Friends", systemImage: "person.2.fill", value: AppState.TabID.friends) {
                 FriendsView()
             }
-            Tab("Add Trip", systemImage: "plus.circle.fill", value: AppState.TabID.add) {
-                Color.clear
-            }
             Tab("Passport", systemImage: "globe.americas.fill", value: AppState.TabID.passport) {
                 PassportView()
+            }
+            Tab("Add Trip", systemImage: "plus.circle.fill", value: AppState.TabID.add) {
+                Color.clear
             }
         }
         .sheet(isPresented: $app.isCreatingTrip) {
