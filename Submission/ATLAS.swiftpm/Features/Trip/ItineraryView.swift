@@ -115,6 +115,7 @@ struct ItinerarySheetRoot: View {
                         memoriesStrip
                     }
                     .padding(.bottom, 12)
+                    .movesPanelWhenScrolled()
                 }
                 .contentMargins(.bottom, bottomInset, for: .scrollContent)
                 .scrollIndicators(.hidden)

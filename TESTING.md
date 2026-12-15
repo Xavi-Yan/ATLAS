@@ -11,7 +11,7 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 ### Latest result (2026-12-15, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
 
 ```
-✔ Test run with 52 tests in 9 suites passed after 0.635 seconds.
+✔ Test run with 55 tests in 9 suites passed after 0.606 seconds.
 ** TEST SUCCEEDED **
 ```
 
@@ -26,7 +26,7 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 | Persistence and relationships | **Persistence and relationships** (5): dining visit + memory + photo bytes round-trip through a fresh context, inverses maintained; date-only values stay dates; deleting a trip cascades to every record, memory and media asset but keeps `Place`s; deleting a record removes its memories but keeps the trip; catalog places are de-duplicated |
 | Restaurant counts and Footprints aggregation | **Footprints statistics** (8): visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
 | No duplicate seeding | **Sample data** (3): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (current Japan trip, at least 2 complete dining visits with memories, upcoming New York, past road trip, at least 3 friends, honest flight routes); Reset removes only sample data |
-| Shared panel | **Map panel** (6): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel |
+| Shared panel | **Map panel** (9): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
 
 ## Manual verification in the iOS Simulator (2026-12-08)
@@ -45,6 +45,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Detached Add button (2026-12-15) | "+" sits in its own circle beside Trip, Friends and Footprints; from Footprints it opens the Add Trip sheet, and Cancel returns to Footprints | ✅ on iOS 27.2; the iOS 26 fallback was not run |
 | Shared map-and-panel layout (2026-12-15) | Panel edge, title and buttons line up on Trip, Friends and Footprints; the height carries over when switching tabs at compact, medium and large; checked in light and dark mode, and with no data | ✅ after fixes: the end of a list could sit behind the tab bar at full height; header text shrank at compact height |
 | Pages inside Friends and Footprints (2026-12-15) | Open a trip from a map marker, a row and a flight's Details; go back by button, edge swipe and tapping the tab again; friend and year filters move the map; delete a past trip opened from Footprints | ✅ after fixes: deleting a year's last trip left that year selected; a drag interrupted by a closing page left the panel between heights |
+| Scroll to expand (2026-12-15) | On Trip: one slow drag raises the panel and carries on into scrolling, and back down again; quick flicks on Trip, Friends and Footprints; also on a flight's detail page | ✅ after fix: the list jumped when it took over from the panel |
 | Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
 | Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
 

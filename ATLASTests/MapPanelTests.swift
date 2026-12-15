@@ -49,6 +49,41 @@ struct MapPanelTests {
         #expect(sheet.currentHeight == sheet.height(.medium))
     }
 
+    @Test("Dragging content up raises the panel first, then scrolls the content")
+    func contentDragUp() {
+        let sheet = configuredSheet()
+        let distance = sheet.height(.large) - sheet.height(.medium)
+        #expect(sheet.contentDragged(by: -distance / 2, contentIsAtTop: true))
+        #expect(sheet.currentHeight == sheet.height(.medium) + distance / 2)
+        #expect(sheet.contentDragged(by: -distance, contentIsAtTop: true))
+        #expect(sheet.detent == .large && sheet.dragOffset == 0)
+        #expect(!sheet.contentDragged(by: -10, contentIsAtTop: true))
+    }
+
+    @Test("Dragging content down scrolls to its top first, then lowers the panel")
+    func contentDragDown() {
+        let sheet = configuredSheet()
+        sheet.set(.large)
+        #expect(!sheet.contentDragged(by: 40, contentIsAtTop: false))
+        #expect(sheet.currentHeight == sheet.height(.large))
+        #expect(sheet.contentDragged(by: 40, contentIsAtTop: true))
+        #expect(sheet.currentHeight == sheet.height(.large) - 40)
+    }
+
+    @Test("A flick on the content moves to the next height; a slow release snaps back")
+    func contentFlick() {
+        let sheet = configuredSheet()
+        _ = sheet.contentDragged(by: -30, contentIsAtTop: true)
+        sheet.endContentDrag(velocity: -900)
+        #expect(sheet.detent == .large)
+        _ = sheet.contentDragged(by: 30, contentIsAtTop: true)
+        sheet.endContentDrag(velocity: 900)
+        #expect(sheet.detent == .medium)
+        _ = sheet.contentDragged(by: 30, contentIsAtTop: true)
+        sheet.endContentDrag(velocity: 20)
+        #expect(sheet.detent == .medium && sheet.dragOffset == 0)
+    }
+
     @Test("Opened pages go back one at a time, or straight to the first page")
     func pageStack() {
         let id = UUID()

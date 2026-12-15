@@ -13,7 +13,7 @@ ATLAS/
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
   Resources/      world.atlasmap (offline map), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (52 tests)
+ATLASTests/       Swift Testing suites (55 tests)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
@@ -91,7 +91,8 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.
 
 - **One panel position.** `RootTabView` owns a single `SheetState` and shares it through the environment, so the panel keeps its size and place when switching tabs. Each page keeps its own `MapController`, so every map remembers where it was left.
-- **Why a custom panel.** It has three heights (compact, medium, large) and replaces `.sheet`, so the tab bar stays visible and the map stays interactive behind it. Only the header drags it, so scrolling content never fights the gesture. If the system cancels a drag, the panel still snaps to a height. The grabber is an accessibility-adjustable control.
+- **Why a custom panel.** It has three heights (compact, medium, large) and replaces `.sheet`, so the tab bar stays visible and the map stays interactive behind it. If the system cancels a drag, the panel still snaps to a height. The grabber is an accessibility-adjustable control.
+- **Scrolling moves the panel first.** The header drags the panel directly. Scrolling content does it through `movesPanelWhenScrolled()` (`Components/PanelScrollLink.swift`): dragging up raises the panel and then scrolls the content, and dragging down returns the content to its top and then lowers the panel, all in one gesture. SwiftUI can't hand a drag over between two views, so this small UIKit bridge listens to the scroll view's own pan gesture. The rules themselves are in `SheetState` and are unit-tested.
 - **Pages inside a tab.** `PanelStack` opens a friend or a past trip on top of the tab's first page with a cross-fade, so the panel doesn't move. The back button, a swipe from the left edge, or tapping the current tab again goes back. The open pages are stored in `AppState.friendsPath` and `footprintsPath`.
 - **Performance.** Only small wrapper views read the live panel height, so dragging doesn't redraw the map.
 

@@ -43,6 +43,7 @@ struct RecordDetailHost: View {
                 detail
                     .padding(.horizontal, Metrics.hPadding)
                     .padding(.top, 4)
+                    .movesPanelWhenScrolled()
             }
             .contentMargins(.bottom, bottomInset, for: .scrollContent)
             .scrollIndicators(.hidden)

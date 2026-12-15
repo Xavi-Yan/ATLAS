@@ -50,6 +50,44 @@ final class SheetState {
         }
     }
 
+    // MARK: Dragging the panel's content
+
+    /// Handles a vertical drag that started on the scrolling content. Returns true if the panel
+    /// used the movement, and false if the content should scroll instead.
+    func contentDragged(by delta: CGFloat, contentIsAtTop: Bool) -> Bool {
+        let height = restingHeight - dragOffset, tallest = self.height(.large)
+        if delta < 0 {
+            guard height < tallest else { return false }
+            if height - delta >= tallest {
+                // Fully raised: from here on the same drag scrolls the content.
+                detent = .large
+                dragOffset = 0
+            } else {
+                dragOffset += delta
+            }
+            return true
+        }
+        guard contentIsAtTop else { return false }
+        dragOffset += delta
+        return true
+    }
+
+    /// A flick moves to the next height in its direction; a slow release snaps to the nearest one.
+    /// `velocity` is in points per second, positive when moving down.
+    func endContentDrag(velocity: CGFloat) {
+        guard dragOffset != 0 else { return }
+        guard abs(velocity) > 350 else { return settle() }
+        let current = restingHeight - dragOffset
+        let target = velocity < 0
+            ? SheetDetent.allCases.first { height($0) > current } ?? .large
+            : SheetDetent.allCases.last { height($0) < current } ?? .compact
+        if reduceMotion {
+            detent = target; dragOffset = 0
+        } else {
+            withAnimation(.snappy(duration: 0.35)) { detent = target; dragOffset = 0 }
+        }
+    }
+
     /// Snaps to the nearest height after an interrupted drag; does nothing if already at rest.
     func settle() {
         if dragOffset != 0 { endDrag(translation: dragOffset, predicted: dragOffset) }
@@ -60,8 +98,8 @@ final class SheetState {
     }
 }
 
-/// Lets a sheet header resize the sheet by dragging. Scroll views inside the sheet keep their
-/// own gestures, which avoids scroll/drag conflicts.
+/// Lets a panel header resize the panel by dragging. Scrolling content does the same through
+/// `movesPanelWhenScrolled()`.
 struct SheetDraggable: ViewModifier {
     @Environment(SheetState.self) private var sheet
     /// Resets by itself even when the system cancels the drag, which never calls `onEnded`.
@@ -251,6 +289,7 @@ private struct MapControlsColumn<Content: View>: View {
         let hidden = sheet.detent == .large
         VStack(spacing: 10) { content }
             .opacity(hidden ? 0 : 1)
+            .animation(.easeOut(duration: 0.2), value: hidden)
             .accessibilityHidden(hidden)
     }
 }
@@ -463,6 +502,7 @@ struct PanelScroll<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Metrics.hPadding)
                 .padding(.top, 14)
+                .movesPanelWhenScrolled()
         }
         .contentMargins(.bottom, bottomInset, for: .scrollContent)
         .scrollIndicators(.hidden)
