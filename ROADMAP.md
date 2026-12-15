@@ -11,7 +11,7 @@ What Apple's Swift Student Challenge pages said when this was written (December 
 - **Three minutes.** The experience should be understandable in about three minutes. A suggested demo path:
   1. On the **Trip** tab: map, sheet, tap the flight, see the great-circle route and time zones.
   2. Tap a restaurant to see its memory and photo.
-  3. Open **Passport** for the world map and statistics.
+  3. Open **Footprints** for the world map and statistics.
   4. Open **Friends** to see privacy-first sharing.
   5. **Add Trip**: create one in 15 seconds.
 - **English only.** All UI and docs are in English.
@@ -52,10 +52,10 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
   - iPad layout: a sidebar plus the map, with the itinerary as an inspector.
 - **Sharing**
   - Real sharing with friends (CloudKit shared zones), keeping the same per-category permissions.
-- **Passport**
-  - Year-in-review summary cards, and exporting the Passport as an image.
+- **Footprints**
+  - Year-in-review summary cards, and exporting Footprints as an image.
 - **Accessibility**
-  - Audio graph descriptions for Passport charts.
+  - Audio graph descriptions for Footprints charts.
   - A VoiceOver rotor for itinerary days.
 
 ## Known limitations

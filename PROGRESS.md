@@ -15,7 +15,7 @@ The app target builds cleanly with Xcode 27.2 and the iOS 27.2 SDK. All **46 uni
 | Record details and editors: Flight, Train, Bus, Drive, Ferry, Stay, Place, Restaurant | ✅ Done |
 | Memories with PhotosPicker and bundled procedural artwork | ✅ Done (photo import not exercised in the simulator) |
 | Create Trip sheet and universal Add with "Save & Add Another" | ✅ Done |
-| Passport: world map, year filter, statistics computed from data | ✅ Done |
+| Footprints: world map, year filter, statistics computed from data | ✅ Done |
 | Friends: fictional profiles, shared trips, granular sharing, privacy explainer | ✅ Done |
 | Unit tests | ✅ 46/46 passing |
 | Simulator verification | ✅ Main flows; see TESTING.md for what wasn't covered |

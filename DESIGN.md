@@ -27,7 +27,7 @@
   | Place | purple |
   | Dining | coral |
 
-  The same colour is used on the map, in itinerary icons and in Passport bars.
+  The same colour is used on the map, in itinerary icons and in Footprints bars.
 - **Typography.** Text uses system text styles, so Dynamic Type works. Section labels use small-caps tracking. Times use monospaced digits.
 - **Status.**
   - Status badges are used sparingly. Completed rows show a small check on the icon.
@@ -37,6 +37,7 @@
 
 ## Interaction
 
+- **Tab bar.** Trip, Friends and Footprints share one bar. Add Trip is an action, not a place, so it sits apart in its own circle. It uses the system's `.prominent` tab role on iOS 27 and the search role's placement on iOS 26.
 - **Sheet detents.**
   - *Compact*: the header only, so the whole map is visible.
   - *Medium*: the default.

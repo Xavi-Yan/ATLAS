@@ -10,7 +10,7 @@ enum Palette {
     static let stay = Color(red: 0.91, green: 0.72, blue: 0.36)
     static let place = Color(red: 0.80, green: 0.62, blue: 1.00)
     static let dining = Color(red: 1.00, green: 0.47, blue: 0.42)
-    static let passport = Color(red: 0.56, green: 0.42, blue: 0.96)
+    static let footprints = Color(red: 0.56, green: 0.42, blue: 0.96)
     static let success = Color(red: 0.24, green: 0.78, blue: 0.45)
 
     // The map is always dark (light content panels float over a dark map).

@@ -4,7 +4,7 @@ import SwiftData
 enum TripScreenMode {
     /// The Trip tab's current/next trip (shows the trip selector).
     case home(TripSelection)
-    /// The user's own trip opened from elsewhere (Passport, creation).
+    /// The user's own trip opened from elsewhere (Footprints, creation).
     case pushed
     /// A friend's shared trip: read-only and privacy-filtered.
     case shared(FriendProfile)

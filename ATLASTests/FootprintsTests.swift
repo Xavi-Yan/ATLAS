@@ -4,12 +4,12 @@ import Testing
 @testable import ATLAS
 
 @MainActor
-@Suite("Passport statistics")
-struct PassportTests {
+@Suite("Footprints statistics")
+struct FootprintsTests {
     let today = Fixture.day("2027-12-01")
 
     @Test func emptyDataGivesZeroes() {
-        let stats = PassportCalculator.compute(trips: [], today: today)
+        let stats = FootprintsCalculator.compute(trips: [], today: today)
         #expect(stats.countryCount == 0)
         #expect(stats.journeyCount == 0)
         #expect(stats.diningCount == 0)
@@ -34,7 +34,7 @@ struct PassportTests {
         dine(t2, osaka, "2027-09-03", .planned)                  // planned: never counts
         dine(t2, ramen, "2027-09-04", .skipped)                  // skipped: never counts
 
-        let stats = PassportCalculator.compute(trips: [t1, t2], today: today)
+        let stats = FootprintsCalculator.compute(trips: [t1, t2], today: today)
         #expect(stats.diningCount == 3)
         #expect(stats.uniqueRestaurants == 2)
         #expect(stats.diningCities == 1)
@@ -52,7 +52,7 @@ struct PassportTests {
         Fixture.journey(trip, .train, from: a, to: b, depart: ("2027-05-01", 9, 0), arrive: ("2027-05-01", 10, 30), status: .completed, in: context)
         Fixture.journey(trip, .train, from: b, to: a, depart: ("2027-05-05", 9, 0), arrive: ("2027-05-05", 12, 30), status: .booked, in: context)
         Fixture.journey(trip, .train, from: b, to: a, depart: ("2027-05-06", 9, 0), arrive: ("2027-05-06", 12, 30), status: .cancelled, in: context)
-        let stats = PassportCalculator.compute(trips: [trip], today: today)
+        let stats = FootprintsCalculator.compute(trips: [trip], today: today)
         #expect(stats.journeyCount == 1)
         #expect(stats.journeysByMode[.train] == 1)
         #expect(stats.timeInTransit == 2.5 * 3600)
@@ -73,7 +73,7 @@ struct PassportTests {
         stay.bookingStatus = .completed
         context.insert(stay); stay.trip = trip
 
-        let stats = PassportCalculator.compute(trips: [trip], today: today)
+        let stats = FootprintsCalculator.compute(trips: [trip], today: today)
         #expect(stats.visitedCountryCodes == ["GR"], "Frankfurt is a connection and Houston is home")
         #expect(stats.cities.map(\.title) == ["Athens"])
         #expect(stats.transitStops.map(\.title) == ["Frankfurt"])
@@ -94,7 +94,7 @@ struct PassportTests {
         Fixture.journey(trip, .flight, from: fra, to: ath, depart: ("2027-06-02", 20, 0), arrive: ("2027-06-02", 23, 30), in: context)
         let v = Visit(place: museum, day: Fixture.day("2027-06-02"), status: .visited)
         context.insert(v); v.trip = trip
-        let stats = PassportCalculator.compute(trips: [trip], today: today)
+        let stats = FootprintsCalculator.compute(trips: [trip], today: today)
         #expect(stats.visitedCountryCodes.contains("DE"))
         #expect(stats.transitStops.isEmpty)
     }
@@ -108,14 +108,14 @@ struct PassportTests {
             let v = Visit(place: tower, day: t.startDay, status: .visited)
             context.insert(v); v.trip = t
         }
-        let all = PassportCalculator.compute(trips: [t1, t2], today: today)
+        let all = FootprintsCalculator.compute(trips: [t1, t2], today: today)
         #expect(all.visitCount == 2)
         #expect(all.uniquePlaces == 1)
         #expect(all.cityCount == 1)
         #expect(all.countryCount == 1)
         #expect(all.availableYears == [2027, 2026])
 
-        let only2026 = PassportCalculator.compute(trips: [t1, t2], year: 2026, today: today)
+        let only2026 = FootprintsCalculator.compute(trips: [t1, t2], year: 2026, today: today)
         #expect(only2026.visitCount == 1)
         #expect(only2026.completedTrips.map(\.name) == ["A"])
     }
@@ -131,15 +131,15 @@ struct PassportTests {
         trip.sharedPermissions = permissions
         let r = Fixture.place("R", kind: .restaurant, city: "Lisbon", cc: "PT", tz: "Europe/Lisbon", in: context)
         let d = DiningVisit(place: r, day: trip.startDay, status: .visited); context.insert(d); d.trip = trip
-        #expect(PassportCalculator.compute(trips: [trip], today: today).diningCount == 0)
+        #expect(FootprintsCalculator.compute(trips: [trip], today: today).diningCount == 0)
     }
 
     @Test func sampleDataStatisticsAreConsistent() throws {
         let context = ModelContext(try Fixture.container())
-        let defaults = UserDefaults(suiteName: "atlas.tests.passport.\(UUID().uuidString)")!
+        let defaults = UserDefaults(suiteName: "atlas.tests.footprints.\(UUID().uuidString)")!
         SampleDataSeeder.seedIfNeeded(context: context, today: today, defaults: defaults)
         let mine = try context.fetch(FetchDescriptor<Trip>()).filter(\.isMine)
-        let stats = PassportCalculator.compute(trips: mine, today: today)
+        let stats = FootprintsCalculator.compute(trips: mine, today: today)
         #expect(stats.countryCount >= 4)
         #expect(stats.diningCount >= 2)
         #expect(stats.uniqueRestaurants <= stats.diningCount)

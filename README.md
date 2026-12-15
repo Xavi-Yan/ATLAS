@@ -2,7 +2,7 @@
 
 **Your World, Your Story.**
 
-ATLAS is a native iOS travel companion built entirely with SwiftUI and SwiftData. It keeps every part of a trip in one place: flights, trains, buses, drives, ferries, stays, places and restaurants. Everything appears on one offline map and in one chronological timeline, and over time it builds a personal travel passport.
+ATLAS is a native iOS travel companion built entirely with SwiftUI and SwiftData. It keeps every part of a trip in one place: flights, trains, buses, drives, ferries, stays, places and restaurants. Everything appears on one offline map and in one chronological timeline, and over time it builds a record of your travel footprints.
 
 It is designed to run completely offline, which makes it suitable for the Swift Student Challenge.
 
@@ -25,7 +25,7 @@ Launch arguments, useful for testing:
 | `-ATLASInMemory` | Uses a throwaway in-memory store |
 | `-ATLASNoSampleData` | Starts with no sample data (empty state) |
 
-To remove the sample data, go to **Passport → ⓘ → Reset Sample Data**.
+Sample dates are set relative to the first launch, so the Japan trip ends about a week later. **Footprints → ⓘ → Reset Sample Data** recreates the samples with fresh dates and keeps your own trips.
 
 ## Run the tests
 
@@ -41,8 +41,8 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 |---|---|
 | **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
 | **Friends** | Fictional friends' shared trips, sharing permissions, and a privacy explainer. |
-| **Add Trip** | A native sheet with destination search, validated dates and an automatic name. |
-| **Passport** | World map plus statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
+| **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
+| **Footprints** | World map plus statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
 
 ## Swift Student Challenge package
 

@@ -123,7 +123,7 @@ enum MapContentBuilder {
         return content
     }
 
-    /// Routes of the given journeys (Passport lifetime map).
+    /// Routes of the given journeys (Footprints lifetime map).
     static func routes(for journeys: [Journey]) -> [MapRoute] {
         journeys.compactMap { j in
             guard let g = j.routeGeometry else { return nil }

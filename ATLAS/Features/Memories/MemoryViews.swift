@@ -13,7 +13,7 @@ struct MemoryCard: View {
                 if showsPhotos, let first = memory.sortedMedia.first {
                     MediaImageView(asset: first)
                 } else {
-                    LinearGradient(colors: [Palette.passport.opacity(0.85), Palette.flight.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    LinearGradient(colors: [Palette.footprints.opacity(0.85), Palette.flight.opacity(0.7)], startPoint: .topLeading, endPoint: .bottomTrailing)
                         .overlay(alignment: .topLeading) {
                             Image(systemName: "quote.opening").font(.title).foregroundStyle(.white.opacity(0.5)).padding(12)
                         }

@@ -8,7 +8,7 @@ struct RankedItem: Identifiable, Hashable {
     var value: Double = 0
 }
 
-/// Every Passport number, computed from persisted records. Nothing is hardcoded.
+/// Every Footprints number, computed from persisted records. Nothing is hardcoded.
 ///
 /// Counting rules:
 /// - Journeys count only when marked Completed; stays only when marked Stayed; places and
@@ -16,7 +16,7 @@ struct RankedItem: Identifiable, Hashable {
 /// - Places are de-duplicated by `Place` identity; cities by (city, country code).
 /// - A journey's arrival city counts as visited unless it is a connection (the next journey leaves
 ///   the same city within 24 h with no stay or visit there) or the return to the trip's origin.
-struct PassportStats {
+struct FootprintsStats {
     var year: Int?
     var availableYears: [Int] = []
 
@@ -61,9 +61,9 @@ struct PassportStats {
     var cityCount: Int { cities.count }
 }
 
-enum PassportCalculator {
-    static func compute(trips: [Trip], year: Int? = nil, today: DayKey = .today()) -> PassportStats {
-        var stats = PassportStats(year: year)
+enum FootprintsCalculator {
+    static func compute(trips: [Trip], year: Int? = nil, today: DayKey = .today()) -> FootprintsStats {
+        var stats = FootprintsStats(year: year)
         let inYear: (DayKey) -> Bool = { year == nil || $0.year == year }
 
         var years = Set<Int>()

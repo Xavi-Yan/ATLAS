@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Three destinations (Trip, Friends, Passport) share the tab bar. "Add Trip" sits apart in its
-
+/// Three destinations (Trip, Friends, Footprints) share the tab bar. "Add Trip" sits apart in its
+/// own circle and behaves as a button that presents the Create Trip sheet.
 struct RootTabView: View {
     @Environment(AppState.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -15,8 +15,8 @@ struct RootTabView: View {
             Tab("Friends", systemImage: "person.2.fill", value: AppState.TabID.friends) {
                 FriendsView()
             }
-            Tab("Passport", systemImage: "globe.americas.fill", value: AppState.TabID.passport) {
-                PassportView()
+            Tab("Footprints", systemImage: "globe.americas.fill", value: AppState.TabID.footprints) {
+                FootprintsView()
             }
             Tab("Add Trip", systemImage: "plus", value: AppState.TabID.add, role: Self.separatedRole) {
                 Color.clear

@@ -11,7 +11,7 @@ nonisolated struct MapCamera: Equatable {
     static let world = MapCamera(center: CGPoint(x: 0.52, y: 0.40), zoom: 1.2)
 }
 
-/// Owns the camera so screens (trip overview, Passport, Friends) can fit content and animate.
+/// Owns the camera so screens (trip overview, Footprints, Friends) can fit content and animate.
 @Observable
 final class MapController {
     var camera: MapCamera = .world

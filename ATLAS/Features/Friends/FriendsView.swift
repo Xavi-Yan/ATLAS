@@ -244,7 +244,7 @@ struct FriendDetailView: View {
     @State private var controller = MapController()
 
     var body: some View {
-        let stats = PassportCalculator.compute(trips: friend.trips, today: app.today)
+        let stats = FootprintsCalculator.compute(trips: friend.trips, today: app.today)
         let trips = friend.trips.sorted { $0.startDay > $1.startDay }
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
@@ -258,7 +258,7 @@ struct FriendDetailView: View {
                 }
                 .frame(maxWidth: .infinity)
 
-                DetailSection(title: "Shared Passport") {
+                DetailSection(title: "Shared Footprints") {
                     VStack(spacing: 10) {
                         let content = MapContent(routes: MapContentBuilder.routes(for: stats.journeys), markers: [])
                         AtlasMapView(controller: controller, content: content, highlightedCountries: stats.visitedCountryCodes, interactive: false, showsCountryLabels: false)

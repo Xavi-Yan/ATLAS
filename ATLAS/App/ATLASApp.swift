@@ -41,7 +41,7 @@ struct ATLASApp: App {
 /// App-wide navigation and selection state.
 @Observable
 final class AppState {
-    enum TabID: Hashable { case trip, friends, add, passport }
+    enum TabID: Hashable { case trip, friends, add, footprints }
 
     var selectedTab: TabID = .trip
     var isCreatingTrip = false
@@ -62,7 +62,7 @@ final class AppState {
         if now != today { today = now }
     }
 
-    /// Shows a trip in the Trip tab (after creation, or from Passport).
+    /// Shows a trip in the Trip tab (after creation, or from Footprints).
     func show(trip: Trip) {
         manualTripID = trip.id
         selectedTab = .trip

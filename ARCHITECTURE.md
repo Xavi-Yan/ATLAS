@@ -4,21 +4,21 @@ ATLAS is a single-target SwiftUI app (iOS 26+, Swift 6, default `MainActor` isol
 
 ```
 ATLAS/
-  App/            ATLASApp (container, seeding, AppState), RootTabView (4 tabs)
+  App/            ATLASApp (container, seeding, AppState), RootTabView (3 tabs + detached Add Trip button)
   Models/         SwiftData @Models + value types (DayKey, enums, geo types)
   Persistence/    SampleDataSeeder (versioned, idempotent)
-  Services/       Pure logic: TripSelector, ItineraryBuilder, PassportCalculator,
+  Services/       Pure logic: TripSelector, ItineraryBuilder, FootprintsCalculator,
                   PlaceCatalog/PlaceResolver, Geo, Formatters
   Components/     Design tokens, shared views, form helpers
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
-                  Memories, Passport, Friends
+                  Memories, Footprints, Friends
   Resources/      world.atlasmap (offline map), catalog.json, asset catalog
 ATLASTests/       Swift Testing suites (46 tests)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
 
-Views are thin. Every rule that matters, such as which trip to show, how the itinerary is ordered, what counts in the Passport, and how routes are drawn, lives in `Services/` as a plain function. Each one is unit-tested.
+Views are thin. Every rule that matters, such as which trip to show, how the itinerary is ordered, what counts in Footprints, and how routes are drawn, lives in `Services/` as a plain function. Each one is unit-tested.
 
 ## Data model (SwiftData)
 
@@ -39,7 +39,7 @@ Conventions:
 - **Enums.** Stored as raw-value strings, with computed typed accessors. This avoids schema churn.
 - **Date-only facts.** Trip range, untimed visits and check-in days are stored as `DayKey` strings (`yyyy-MM-dd`), never as a made-up midnight.
 - **Exact moments.** Stored as an absolute `Date` plus the IANA time zone of the place. A journey has separate departure and arrival zones. The arrival day offset (+1 / −1) is computed in each endpoint's own zone.
-- **Place vs. visit.** A `Place` is *where*; a `Visit` or `DiningVisit` is *when you went*. Two dinners at the same restaurant are one `Place` and two `DiningVisit`s, which is how the Passport counts "visits" and "unique restaurants" separately.
+- **Place vs. visit.** A `Place` is *where*; a `Visit` or `DiningVisit` is *when you went*. Two dinners at the same restaurant are one `Place` and two `DiningVisit`s, which is how Footprints counts "visits" and "unique restaurants" separately.
 - **De-duplication.** `PlaceResolver` reuses an existing `Place` by catalog ID. For manual entries, a place with the same name within 300 m counts as the same place.
 
 ## Key algorithms
@@ -62,7 +62,7 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 - **Filters.** Filters hide rows but never change day titles.
 - **Sharing.** `SharingPermissions` hides whole categories for friends' trips.
 
-### Passport statistics (`PassportCalculator.compute`)
+### Footprints statistics (`FootprintsCalculator.compute`)
 
 - **What counts.** Only Completed journeys, Stayed stays and Visited places or restaurants count. Planned, skipped and cancelled records never count.
 - **No double counting.**

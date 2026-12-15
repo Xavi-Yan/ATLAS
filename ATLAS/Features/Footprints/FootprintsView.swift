@@ -1,12 +1,12 @@
 import SwiftUI
 import SwiftData
 
-enum PassportRoute: Hashable {
+enum FootprintsRoute: Hashable {
     case trip(UUID)
 }
 
 /// Lifetime travel history and statistics, all computed from persisted records.
-struct PassportView: View {
+struct FootprintsView: View {
     @Environment(AppState.self) private var app
     @Query(sort: \Trip.startDayKey) private var allTrips: [Trip]
     @State private var year: Int?
@@ -16,13 +16,13 @@ struct PassportView: View {
     private var myTrips: [Trip] { allTrips.filter(\.isMine) }
 
     var body: some View {
-        let stats = PassportCalculator.compute(trips: myTrips, year: year, today: app.today)
-        let years = PassportCalculator.compute(trips: myTrips, today: app.today).availableYears
+        let stats = FootprintsCalculator.compute(trips: myTrips, year: year, today: app.today)
+        let years = FootprintsCalculator.compute(trips: myTrips, today: app.today).availableYears
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 26) {
                     yearPicker(years)
-                    PassportMapCard(stats: stats) { showingMap = true }
+                    FootprintsMapCard(stats: stats) { showingMap = true }
                     HeadlineGrid(items: [
                         ("Countries", "\(stats.countryCount)", "globe"),
                         ("Cities", "\(stats.cityCount)", "building.2"),
@@ -43,13 +43,13 @@ struct PassportView: View {
                 .padding(.bottom, 30)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("ATLAS Passport")
+            .navigationTitle("ATLAS Footprints")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("About ATLAS", systemImage: "info.circle") { showingAbout = true }
                 }
             }
-            .navigationDestination(for: PassportRoute.self) { route in
+            .navigationDestination(for: FootprintsRoute.self) { route in
                 switch route {
                 case .trip(let id):
                     if let trip = allTrips.first(where: { $0.id == id }) {
@@ -58,11 +58,11 @@ struct PassportView: View {
                 }
             }
             .fullScreenCover(isPresented: $showingMap) {
-                PassportFullMap(stats: stats)
+                FootprintsFullMap(stats: stats)
             }
             .sheet(isPresented: $showingAbout) { AboutView() }
         }
-        .tint(Palette.passport)
+        .tint(Palette.footprints)
     }
 
     private func yearPicker(_ years: [Int]) -> some View {
@@ -83,7 +83,7 @@ struct PassportView: View {
                 .font(.subheadline.weight(.semibold))
                 .padding(.horizontal, 14).padding(.vertical, 7)
                 .foregroundStyle(selected ? .white : .primary)
-                .background(selected ? AnyShapeStyle(Palette.passport) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule)
+                .background(selected ? AnyShapeStyle(Palette.footprints) : AnyShapeStyle(Color(.secondarySystemGroupedBackground)), in: .capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -92,8 +92,8 @@ struct PassportView: View {
 
 // MARK: - Map
 
-struct PassportMapCard: View {
-    let stats: PassportStats
+struct FootprintsMapCard: View {
+    let stats: FootprintsStats
     let onExpand: () -> Void
     @State private var controller = MapController()
 
@@ -135,8 +135,8 @@ struct PassportMapCard: View {
     }
 }
 
-struct PassportFullMap: View {
-    let stats: PassportStats
+struct FootprintsFullMap: View {
+    let stats: FootprintsStats
     @Environment(\.dismiss) private var dismiss
     @State private var controller = MapController()
     @State private var selection: MapTarget?
@@ -182,7 +182,7 @@ struct HeadlineGrid: View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
             ForEach(items, id: \.0) { item in
                 VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: item.2).font(.footnote.weight(.semibold)).foregroundStyle(Palette.passport)
+                    Image(systemName: item.2).font(.footnote.weight(.semibold)).foregroundStyle(Palette.footprints)
                     Text(item.1)
                         .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
                         .contentTransition(.numericText())
@@ -292,7 +292,7 @@ struct EmptyStatNote: View {
 // MARK: - Sections
 
 struct TransportStatsSection: View {
-    let stats: PassportStats
+    let stats: FootprintsStats
 
     var body: some View {
         DetailSection(title: "Transportation") {
@@ -335,7 +335,7 @@ struct TransportStatsSection: View {
 }
 
 struct StayStatsSection: View {
-    let stats: PassportStats
+    let stats: FootprintsStats
 
     var body: some View {
         DetailSection(title: "Stays") {
@@ -360,7 +360,7 @@ struct StayStatsSection: View {
 }
 
 struct PlaceStatsSection: View {
-    let stats: PassportStats
+    let stats: FootprintsStats
 
     var body: some View {
         DetailSection(title: "Places") {
@@ -382,7 +382,7 @@ struct PlaceStatsSection: View {
 }
 
 struct DiningStatsSection: View {
-    let stats: PassportStats
+    let stats: FootprintsStats
 
     var body: some View {
         DetailSection(title: "Dining") {
@@ -436,7 +436,7 @@ struct DiningStatsSection: View {
 }
 
 struct CountriesSection: View {
-    let stats: PassportStats
+    let stats: FootprintsStats
 
     var body: some View {
         if !stats.countries.isEmpty {
@@ -492,7 +492,7 @@ struct TripsByYearSection: View {
                             VStack(spacing: 0) {
                                 let list = byYear[year]!.sorted { $0.startDay > $1.startDay }
                                 ForEach(Array(list.enumerated()), id: \.element.id) { i, trip in
-                                    NavigationLink(value: PassportRoute.trip(trip.id)) {
+                                    NavigationLink(value: FootprintsRoute.trip(trip.id)) {
                                         HStack {
                                             TripListRow(trip: trip)
                                             Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
