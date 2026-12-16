@@ -20,7 +20,7 @@ for dir in App Models Persistence Services Components Features; do
 done
 
 # Offline data (loaded through ResourceBundle.current → Bundle.module) and the asset catalog.
-cp "$SRC/Resources/OfflineMap/world.atlasmap" "$PKG/Resources/"
+cp "$SRC"/Resources/OfflineMap/*.atlasmap "$PKG/Resources/"
 cp "$SRC/Resources/SampleData/catalog.json" "$PKG/Resources/"
 rsync -a --exclude '.DS_Store' "$SRC/Resources/Assets.xcassets" "$PKG/"
 

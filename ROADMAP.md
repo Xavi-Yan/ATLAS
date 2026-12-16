@@ -27,7 +27,7 @@ sh Tools/make_swiftpm.sh
 This writes `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (1.3 MB, 74 files). The script:
 
 1. Copies `App`, `Models`, `Persistence`, `Services`, `Components` and `Features` into the package.
-2. Copies `world.atlasmap` and `catalog.json` into `Resources/` (`.process`), plus `Assets.xcassets` for the icon and accent colour.
+2. Copies the `.atlasmap` files and `catalog.json` into `Resources/` (`.process`), plus `Assets.xcassets` for the icon and accent colour.
 3. Writes a `Package.swift` with an `.iOSApplication` product (iOS 26, iPhone and iPad, travel category). It uses the same compiler settings as the Xcode project: default `MainActor` isolation and approachable concurrency.
 
 Resources load through `ResourceBundle.current`, which is `Bundle.module` inside a package and `Bundle.main` in the Xcode project. No source edits are needed between the two formats.
@@ -42,6 +42,7 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 ## Next features
 
 - **Map**
+  - Street maps for the other sample cities (Tokyo is done). About 130 MB to download and 60 MB in the app before trimming.
   - Optional MapKit mode for street-level detail when online, with the offline map kept as the default and fallback.
   - A dark-styled itinerary sheet to match the map.
 - **Data entry**

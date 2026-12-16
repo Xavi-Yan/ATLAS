@@ -63,6 +63,7 @@ This generates `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (1.3 MB) fr
 ## Data and credits
 
 - Country shapes come from [Natural Earth](https://www.naturalearthdata.com/) (1:50m admin-0 countries, public domain). They are preprocessed by `Tools/build_world_map.py` into a compact 308 KB binary file, `world.atlasmap`.
+- Street maps contain data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). They were prepared from the [Protomaps](https://protomaps.com) basemap into `streets.atlasmap`. Only Tokyo is included so far. The app shows the credit on the map and under **Footprints → ⓘ**.
 - The place catalog (`catalog.json`, 435 entries) is hand-curated sample data with approximate coordinates. `Tools/build_catalog.py` generates it.
 - The app icon is drawn with Core Graphics by `Tools/make_app_icon.swift`.
 - All flight numbers, schedules, reservations and people in the sample data are **illustrative**. They are not live or verified information.

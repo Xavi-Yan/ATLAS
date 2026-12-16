@@ -59,5 +59,5 @@
 
 ## Known design limitations
 
-- **Coarse offline map.** The map is country-level geometry (1:50m). At street zoom, coastlines are approximate and there are no streets. This trade-off keeps the app small and fully offline. See ROADMAP for an optional MapKit mode.
+- **Street detail only where it's bundled.** Central Tokyo has a full street map. Everywhere else the map is country-level geometry (1:50m), with approximate coastlines and no streets. Adding areas makes the app larger; see `Tools/street_map_areas.json`.
 - **Light sheet over a dark map.** The sheet is light while the map is always dark. A matching dark sheet is planned.

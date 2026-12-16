@@ -487,8 +487,18 @@ struct AboutView: View {
                     .padding(.vertical, 6)
                 }
                 Section("Works Offline") {
-                    Label("Maps are drawn on-device from bundled Natural Earth data (public domain). No map tiles or network are needed.", systemImage: "map")
+                    Label("Maps are drawn on this device from data inside the app. Nothing is downloaded.", systemImage: "map")
                     Label("Search uses a bundled sample catalog of cities, airports, stations, hotels, places and restaurants.", systemImage: "magnifyingglass")
+                }
+                Section {
+                    Link(destination: URL(string: "https://www.openstreetmap.org/copyright")!) {
+                        Label("Streets: © OpenStreetMap contributors, available under the Open Database License", systemImage: "road.lanes")
+                    }
+                    Label("World map: made with Natural Earth", systemImage: "globe")
+                } header: {
+                    Text("Map Data")
+                } footer: {
+                    Text("Street data was prepared with the Protomaps basemap.")
                 }
                 Section("Sample Data") {
                     Label("Trips, friends, flight numbers and schedules included with ATLAS are illustrative sample data, not live or verified travel information.", systemImage: "info.circle")

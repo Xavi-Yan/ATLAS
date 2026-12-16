@@ -1,0 +1,10 @@
+{
+  "comment": "Areas with street-level detail in the offline map. bbox = west, south, east, north.",
+  "areas": [
+    { "name": "Tokyo region",  "bbox": [138.6, 34.9, 141.0, 36.2],        "minzoom": 6,  "maxzoom": 10 },
+    { "name": "Greater Tokyo", "bbox": [139.55, 35.50, 139.95, 35.82],    "minzoom": 11, "maxzoom": 12 },
+    { "name": "Central Tokyo", "bbox": [139.67, 35.62, 139.83, 35.74],    "minzoom": 13, "maxzoom": 15 },
+    { "name": "Haneda Airport", "bbox": [139.74, 35.53, 139.81, 35.57],   "minzoom": 13, "maxzoom": 14 },
+    { "name": "Narita Airport", "bbox": [140.34, 35.73, 140.42, 35.80],   "minzoom": 11, "maxzoom": 14 }
+  ]
+}

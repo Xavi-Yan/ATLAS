@@ -12,8 +12,8 @@ ATLAS/
   Components/     Design tokens, MapPanel (shared page layout), shared views, form helpers
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
-  Resources/      world.atlasmap (offline map), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (55 tests)
+  Resources/      world.atlasmap + streets.atlasmap (offline maps), catalog.json, asset catalog
+ATLASTests/       Swift Testing suites (60 tests)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
@@ -75,7 +75,13 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 
 ### Offline map (`Features/Map`)
 
-- **Data.** Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
+- **Street maps.** From camera zoom 6.5, `streets.atlasmap` adds roads, railways, water, parks, buildings and names for the areas in `Tools/street_map_areas.json`.
+  - `StreetMap` reads tiles from the memory-mapped file. If a tile isn't there, it uses a less detailed one around it.
+  - `StreetTileRenderer` draws a tile into an image off the main thread. `StreetTileStore` caches up to 36 of them, so panning only moves finished images.
+  - Labels are drawn live on top, so they stay upright and sharp and keep clear of pins.
+  - Where the data ends, tiles fade into the world map.
+  - To rebuild it: `python3 -I Tools/fetch_street_tiles.py <build> Tools/street_map_areas.json <cache>` (add `--plan` to see the size first), then `python3 -I Tools/build_street_map.py <cache>/<build> ATLAS/Resources/OfflineMap/streets.atlasmap`.
+- **World data.** Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
 - **Projection.** Web Mercator onto the unit square (`MapProjection`).
 - **Camera.** The `MapCamera` (centre and zoom) is `Animatable`, so camera moves interpolate smoothly inside a single `Canvas` pass.
 - **Antimeridian.** Longitudes are unwrapped and three world copies are drawn. Bounds use the *circular* longitude range, so a Tokyo–Houston trip frames the Pacific.

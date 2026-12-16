@@ -11,7 +11,7 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 ### Latest result (2026-12-15, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
 
 ```
-✔ Test run with 55 tests in 9 suites passed after 0.606 seconds.
+✔ Test run with 60 tests in 10 suites passed after 0.628 seconds.
 ** TEST SUCCEEDED **
 ```
 
@@ -27,6 +27,7 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 | Restaurant counts and Footprints aggregation | **Footprints statistics** (8): visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
 | No duplicate seeding | **Sample data** (3): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (current Japan trip, at least 2 complete dining visits with memories, upcoming New York, past road trip, at least 3 friends, honest flight routes); Reset removes only sample data |
 | Shared panel | **Map panel** (9): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
+| Street map | **Offline street map** (5): every sample place in Tokyo has street-level data; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
 
 ## Manual verification in the iOS Simulator (2026-12-08)
@@ -46,6 +47,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Shared map-and-panel layout (2026-12-15) | Panel edge, title and buttons line up on Trip, Friends and Footprints; the height carries over when switching tabs at compact, medium and large; checked in light and dark mode, and with no data | ✅ after fixes: the end of a list could sit behind the tab bar at full height; header text shrank at compact height |
 | Pages inside Friends and Footprints (2026-12-15) | Open a trip from a map marker, a row and a flight's Details; go back by button, edge swipe and tapping the tab again; friend and year filters move the map; delete a past trip opened from Footprints | ✅ after fixes: deleting a year's last trip left that year selected; a drag interrupted by a closing page left the panel between heights |
 | Scroll to expand (2026-12-15) | On Trip: one slow drag raises the panel and carries on into scrolling, and back down again; quick flicks on Trip, Friends and Footprints; also on a flight's detail page | ✅ after fix: the list jumped when it took over from the panel |
+| Street map, Tokyo (2026-12-15) | Region, city, neighbourhood and building zoom; fade at the edge of the data; labels clear of pins; OpenStreetMap credit. Zooming in held 60 frames per second in a Debug build on the simulator | ✅ after fix: the camera crossed empty ocean on its way to a city |
 | Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
 | Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
 
