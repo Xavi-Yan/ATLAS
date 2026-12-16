@@ -84,6 +84,7 @@ struct AtlasMapView: View {
     var onSelect: (MapTarget?) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var lastTranslation: CGSize = .zero
     @State private var pinchStart: MapCamera?
 
@@ -100,6 +101,7 @@ struct AtlasMapView: View {
                 .onAppear {
                     controller.viewSize = geo.size
                     controller.reduceMotion = reduceMotion
+                    StreetTileStore.shared.displayScale = displayScale
                 }
                 .onChange(of: geo.size) { _, size in controller.viewSize = size }
                 .onChange(of: reduceMotion) { _, value in controller.reduceMotion = value }
@@ -174,11 +176,13 @@ private struct MapLayer: View, Animatable {
     let onSelect: (MapTarget?) -> Void
     let onFocus: ([CGPoint]) -> Void
 
+    /// Animates 1/scale rather than zoom. Centre and 1/scale changing together keep the
+    /// destination in view, instead of crossing empty ocean at high zoom on the way.
     var animatableData: AnimatablePair<AnimatablePair<CGFloat, CGFloat>, Double> {
-        get { AnimatablePair(AnimatablePair(camera.center.x, camera.center.y), camera.zoom) }
+        get { AnimatablePair(AnimatablePair(camera.center.x, camera.center.y), 1 / Double(camera.scale)) }
         set {
             camera.center = CGPoint(x: newValue.first.first, y: newValue.first.second)
-            camera.zoom = newValue.second
+            if newValue.second > 0 { camera.zoom = log2(1 / newValue.second / 256) }
         }
     }
 
@@ -200,10 +204,17 @@ private struct MapLayer: View, Animatable {
     }
 
     var body: some View {
+        let store = StreetTileStore.shared
+        let _ = store.revision  // Redraw when more street tiles are ready.
+        let street = store.frame(visible: visibleUnitRect, zoom: camera.zoom)
+        let markers = displayMarkers
         ZStack(alignment: .topLeading) {
             Canvas(rendersAsynchronously: false) { ctx, _ in
-                drawLand(&ctx)
+                if !street.coversView { drawLand(&ctx) }
+                drawStreets(street, &ctx)
+                drawVisitedCountries(&ctx)
                 if showsCountryLabels { drawCountryLabels(&ctx) }
+                if camera.zoom >= StreetTileStore.labelCameraZoom { drawStreetLabels(street.labels, avoiding: markers, &ctx) }
                 drawRoutes(&ctx)
             }
             .onTapGesture(coordinateSpace: .local) { location in
@@ -211,7 +222,7 @@ private struct MapLayer: View, Animatable {
             }
             .accessibilityHidden(true)
 
-            ForEach(displayMarkers) { marker in
+            ForEach(markers) { marker in
                 markerView(marker)
                     .position(marker.position)
             }
@@ -221,35 +232,110 @@ private struct MapLayer: View, Animatable {
 
     // MARK: Land
 
-    private func drawLand(_ ctx: inout GraphicsContext) {
-        let atlas = WorldAtlas.shared
+    /// Runs `draw` once per visible copy of the world, in unit coordinates.
+    private func inWorldCopies(_ ctx: GraphicsContext, _ draw: (inout GraphicsContext, CGRect) -> Void) {
         let visible = visibleUnitRect
-        let lowDetail = camera.zoom < 3.4
         for k in Int(floor(visible.minX))...Int(floor(visible.maxX)) {
             var layer = ctx
             layer.concatenate(CGAffineTransform(translationX: size.width / 2 - (camera.center.x - CGFloat(k)) * scale,
                                                 y: size.height / 2 - camera.center.y * scale).scaledBy(x: scale, y: scale))
-            let hairline = 0.8 / scale
-            if lowDetail {
+            draw(&layer, visible.offsetBy(dx: -CGFloat(k), dy: 0))
+        }
+    }
+
+    private var usesLowDetail: Bool { camera.zoom < 3.4 }
+
+    private func drawLand(_ ctx: inout GraphicsContext) {
+        let atlas = WorldAtlas.shared
+        let hairline = 0.8 / scale
+        inWorldCopies(ctx) { layer, visible in
+            if usesLowDetail {
                 layer.fill(atlas.landLowDetail, with: .color(Palette.mapLand))
                 layer.stroke(atlas.landLowDetail, with: .color(Palette.mapBorder), lineWidth: hairline)
             } else {
-                let local = visible.offsetBy(dx: -CGFloat(k), dy: 0)
-                for c in atlas.countries where c.bounds.intersects(local) {
+                for c in atlas.countries where c.bounds.intersects(visible) {
                     layer.fill(c.highDetail, with: .color(Palette.mapLand))
                     layer.stroke(c.highDetail, with: .color(Palette.mapBorder), lineWidth: hairline)
                 }
             }
+        }
+    }
+
+    /// Country outlines are coarse, so the highlight fades out as streets take over.
+    private func drawVisitedCountries(_ ctx: inout GraphicsContext) {
+        let strength = min(1, max(0, (9 - camera.zoom) / 3))
+        guard strength > 0, !highlightedCountries.isEmpty else { return }
+        inWorldCopies(ctx) { layer, _ in
+            layer.opacity = strength
             for code in highlightedCountries {
-                for c in atlas.shapes(for: code) {
-                    layer.fill(lowDetail ? c.lowDetail : c.highDetail, with: .color(Palette.mapVisited))
+                for c in WorldAtlas.shared.shapes(for: code) {
+                    layer.fill(usesLowDetail ? c.lowDetail : c.highDetail, with: .color(Palette.mapVisited))
+                }
+            }
+        }
+    }
+
+    // MARK: Streets
+
+    private func drawStreets(_ street: StreetTileStore.Frame, _ ctx: inout GraphicsContext) {
+        for tile in street.tiles {
+            let origin = screen(tile.rect.origin)
+            // A hair larger than exact, so no gaps show between neighbours.
+            let rect = CGRect(x: origin.x, y: origin.y, width: tile.rect.width * scale, height: tile.rect.height * scale)
+            ctx.draw(tile.image, in: rect.insetBy(dx: -0.25, dy: -0.25))
+        }
+    }
+
+    private func drawStreetLabels(_ labels: [StreetLabel], avoiding markers: [DisplayMarker], _ ctx: inout GraphicsContext) {
+        let zoom = camera.zoom - 1
+        var occupied: [CGRect] = []
+        for marker in markers {
+            let p = marker.position
+            occupied.append(CGRect(x: p.x - 20, y: p.y - 20, width: 40, height: 40))
+            // The pin's own name, shown below it close up.
+            if case .single(let m) = marker.kind, m.kind == .poi, Self.showsPlaceNames(at: camera.zoom) || m.target == selection {
+                let width = CGFloat(m.title.count) * 6.2 + 12
+                occupied.append(CGRect(x: p.x - width / 2, y: p.y - 4, width: width, height: 40))
+            }
+        }
+        var seen = Set<String>()
+        ctx.drawLayer { layer in
+            layer.addFilter(.shadow(color: Palette.mapLand.opacity(0.95), radius: 1.5))
+            for label in labels.sorted(by: { ($0.priority, $0.name) < ($1.priority, $1.name) }) {
+                guard zoom >= label.minZoom, label.kind.isShown(atZoom: zoom), !seen.contains(label.name) else { continue }
+                let p = nearestScreen(label.point)
+                guard p.x > -30, p.x < size.width + 30, p.y > -15, p.y < size.height + 15 else { continue }
+                let text = layer.resolve(label.styledText)
+                let ts = text.measure(in: CGSize(width: label.kind == .road ? 400 : 110, height: 60))
+                let hasDot = label.kind == .station
+                let angle = label.angle ?? 0
+                let w = abs(cos(angle)) * ts.width + abs(sin(angle)) * ts.height
+                let h = abs(sin(angle)) * ts.width + abs(cos(angle)) * ts.height
+                let center = hasDot ? CGPoint(x: p.x, y: p.y + 6 + ts.height / 2) : p
+                var rect = CGRect(x: center.x - w / 2, y: center.y - h / 2, width: w, height: h)
+                if hasDot { rect = rect.union(CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8)) }
+                rect = rect.insetBy(dx: -8, dy: -6)
+                guard !occupied.contains(where: { $0.intersects(rect) }) else { continue }
+                occupied.append(rect)
+                seen.insert(label.name)
+                if hasDot {
+                    let dot = CGRect(x: p.x - 3, y: p.y - 3, width: 6, height: 6)
+                    layer.fill(Path(ellipseIn: dot), with: .color(label.kind.color))
+                }
+                if angle == 0 {
+                    layer.draw(text, in: CGRect(x: center.x - ts.width / 2, y: center.y - ts.height / 2, width: ts.width, height: ts.height))
+                } else {
+                    var turned = layer
+                    turned.translateBy(x: p.x, y: p.y)
+                    turned.rotate(by: .radians(angle))
+                    turned.draw(text, at: .zero)
                 }
             }
         }
     }
 
     private func drawCountryLabels(_ ctx: inout GraphicsContext) {
-        guard camera.zoom > 2.1, camera.zoom < 7 else { return }
+        guard camera.zoom > 2.1, camera.zoom < 6.5 else { return }
         let maxRank = Int(camera.zoom * 1.4)
         var occupied: [CGRect] = []
         var seen = Set<String>()
@@ -336,6 +422,8 @@ private struct MapLayer: View, Animatable {
     }
 
     // MARK: Markers, progressive detail and clustering
+
+    private static func showsPlaceNames(at zoom: Double) -> Bool { zoom > 12.5 }
 
     private enum DisplayKind {
         case single(MapMarker)
@@ -439,7 +527,7 @@ private struct MapLayer: View, Animatable {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(m.title)
             case .poi:
-                PlaceMarkerView(marker: m, isSelected: m.target == selection && selection != nil, showsLabel: camera.zoom > 12.5)
+                PlaceMarkerView(marker: m, isSelected: m.target == selection && selection != nil, showsLabel: Self.showsPlaceNames(at: camera.zoom))
                     .onTapGesture { onSelect(m.target) }
                     .accessibilityAddTraits(.isButton)
                     .accessibilityLabel("\(m.title), \(m.subtitle)")
@@ -466,6 +554,55 @@ private struct MapLayer: View, Animatable {
         switch marker.target {
         case .friend(let id), .trip(let id): return friendBadges[id]
         default: return nil
+        }
+    }
+}
+
+// MARK: - Street label styles
+
+private extension StreetLabel {
+    var styledText: Text {
+        // Cities, towns and city wards are all "cities" in the data; only the big ones get big text.
+        kind == .city && priority > 3 ? Text(name).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) : kind.text(name)
+    }
+}
+
+private extension StreetLabel.Kind {
+    var color: Color {
+        switch self {
+        case .city: .white.opacity(0.95)
+        case .district: .white.opacity(0.78)
+        case .neighbourhood: .white.opacity(0.58)
+        case .airport: Color(red: 0.70, green: 0.82, blue: 1.00)
+        case .station: Color(red: 0.62, green: 0.74, blue: 0.96)
+        case .park: Color(red: 0.50, green: 0.78, blue: 0.64)
+        case .water: Color(red: 0.42, green: 0.60, blue: 0.84)
+        case .road: .white.opacity(0.62)
+        }
+    }
+
+    func text(_ name: String) -> Text {
+        let styled: Text = switch self {
+        case .city: Text(name).font(.system(size: 15, weight: .semibold))
+        case .district: Text(name.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.7)
+        case .neighbourhood: Text(name).font(.system(size: 10.5, weight: .medium))
+        case .airport: Text(name).font(.system(size: 11, weight: .semibold))
+        case .station, .park: Text(name).font(.system(size: 10, weight: .medium))
+        case .water: Text(name).font(.system(size: 10.5, weight: .medium, design: .serif)).italic()
+        case .road: Text(name).font(.system(size: 9.5, weight: .medium))
+        }
+        return styled.foregroundStyle(color)
+    }
+
+    /// Big-area names step aside once you're close enough to see what's in them.
+    func isShown(atZoom zoom: Double) -> Bool {
+        switch self {
+        case .city: zoom < 13
+        case .district: zoom < 15.5
+        case .airport: zoom < 15
+        case .station: zoom >= 12
+        case .park: zoom >= 12
+        default: true
         }
     }
 }

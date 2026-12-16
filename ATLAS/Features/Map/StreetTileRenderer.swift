@@ -4,11 +4,11 @@ import Foundation
 /// Colours of the street map. The world map uses the same land and water colours, so zooming in
 /// feels like one continuous map.
 nonisolated struct StreetMapStyle: Sendable {
-    var water = rgb(0x0E2036), land = rgb(0x1D242F), farm = rgb(0x1F2A30), built = rgb(0x232A37)
-    var green = rgb(0x1C3B35), sand = rgb(0x35342F), paved = rgb(0x2A3240), building = rgb(0x2B3443), buildingEdge = rgb(0x384355)
-    var casing = rgb(0x171D27), path = rgb(0x3A4557), service = rgb(0x364152), minor = rgb(0x3C485B)
-    var medium = rgb(0x4A586E), major = rgb(0x5A6A83), highway = rgb(0x8A7650)
-    var rail = rgb(0x55607A), runway = rgb(0x465268), border = rgb(0x5E6C86)
+    var water = rgb(0x0B1B2E), land = rgb(0x252D39), farm = rgb(0x263237), built = rgb(0x2B3341)
+    var green = rgb(0x21433A), sand = rgb(0x383733), ice = rgb(0x465365), paved = rgb(0x313A49), building = rgb(0x333D4D), buildingEdge = rgb(0x414D60)
+    var casing = rgb(0x1C232E), path = rgb(0x434F62), service = rgb(0x3F4B5D), minor = rgb(0x465368)
+    var medium = rgb(0x54637A), major = rgb(0x64758F), highway = rgb(0x94805A)
+    var rail = rgb(0x55607A), runway = rgb(0x465268), border = rgb(0x66748C)
 
     static let night = StreetMapStyle()
 
@@ -71,6 +71,7 @@ nonisolated enum StreetTileRenderer {
         fill(.built, style.built)
         fill(.green, style.green)
         fill(.sand, style.sand)
+        fill(.ice, style.ice)
         fill(.paved, style.paved)
         fill(.water, style.water)
         stroke(.river, style.water, width(z, [(8, 0.5), (11, 1), (14, 2.5), (16, 6)]))
@@ -83,7 +84,7 @@ nonisolated enum StreetTileRenderer {
 
         ctx.saveGState()
         ctx.setLineCap(.butt)
-        stroke(.border, style.border, z < 8 ? 0.7 : 0.9)
+        stroke(.border, style.border, z < 4 ? 0.5 : z < 8 ? 0.7 : 0.9)
         ctx.restoreGState()
 
         let roads: [(StreetShape, CGColor, [(Double, Double)])] = [
@@ -92,7 +93,7 @@ nonisolated enum StreetTileRenderer {
             (.minor, style.minor, [(11, 0.3), (12, 0.5), (13, 0.9), (14, 1.8), (15, 3.4), (16, 7)]),
             (.medium, style.medium, [(8, 0.4), (10, 0.6), (12, 1.2), (14, 3.2), (15, 5), (16, 10)]),
             (.major, style.major, [(6, 0.4), (8, 0.7), (10, 1), (12, 2), (14, 4.4), (15, 7), (16, 13)]),
-            (.highway, style.highway, [(6, 0.7), (8, 1.1), (10, 1.6), (12, 2.8), (14, 5.2), (15, 8), (16, 14)]),
+            (.highway, style.highway, [(5, 0.5), (6, 0.7), (8, 1.1), (10, 1.6), (12, 2.8), (14, 5.2), (15, 8), (16, 14)]),
         ]
         if z >= 12 {
             for (shape, _, widths) in roads.dropFirst(2) { stroke(shape, style.casing, width(z, widths) + (z >= 14 ? 1.6 : 1)) }

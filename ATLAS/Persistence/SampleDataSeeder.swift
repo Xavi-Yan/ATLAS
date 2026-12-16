@@ -344,6 +344,16 @@ enum SampleDataSeeder {
     private struct Builder {
         let context: ModelContext
         let catalog = PlaceCatalog.shared
+        /// Real roads and tracks for the sample drives and trains, keyed "from>to"
+        /// (made by `Tools/trace_routes.py` from OpenStreetMap).
+        private let tracedRoutes = Builder.loadTracedRoutes()
+
+        private static func loadTracedRoutes() -> [String: [GeoCoordinate]] {
+            struct File: Decodable { var routes: [String: [[Double]]] }
+            guard let url = ResourceBundle.current.url(forResource: "sample_routes", withExtension: "json"),
+                  let data = try? Data(contentsOf: url), let file = try? JSONDecoder().decode(File.self, from: data) else { return [:] }
+            return file.routes.mapValues { $0.filter { $0.count == 2 }.map { GeoCoordinate($0[0], $0[1]) } }
+        }
 
         func place(_ id: String) -> Place? {
             guard let entry = catalog.entry(id: id) else {
@@ -390,6 +400,11 @@ enum SampleDataSeeder {
                     j.storedRoute = [o] + mids + [d]
                     j.routeSource = .approximate
                 }
+            }
+            if let traced = tracedRoutes["\(from)>\(to)"], traced.count > 1 {
+                // Follows the real line, but it's still a likely path rather than a recorded one.
+                j.storedRoute = traced
+                j.routeSource = .approximate
             }
             j.refreshDistance()
             return j

@@ -95,10 +95,25 @@ class Archive:
                 continue
             return (self.data_off + offs[hi], lens[hi]) if tid < ids[hi] + runs[hi] else None
 
+def boxes(area):
+    """An area is a "bbox", or everything within "km" of some "points" [lat, lon], or of a "line"."""
+    if "bbox" in area: return [area["bbox"]]
+    points = area.get("points") or area["line"]
+    if "line" in area:
+        dense = []
+        for (a, b), (c, d) in zip(points, points[1:]):
+            steps = max(1, math.ceil(math.hypot(c - a, (d - b) * math.cos(math.radians(a))) * 111 / area["km"]))
+            dense += [(a + (c - a) * i / steps, b + (d - b) * i / steps) for i in range(steps + 1)]
+        points = dense
+    result = []
+    for lat, lon in points:
+        dy = area["km"] / 111; dx = dy / math.cos(math.radians(lat))
+        result.append((lon - dx, lat - dy, lon + dx, lat + dy))
+    return result
+
 def wanted(areas):
     tiles = {}
-    for a in areas:
-        w, s, e, n = a["bbox"]
+    for a, (w, s, e, n) in ((a, box) for a in areas for box in boxes(a)):
         for z in range(a["minzoom"], a["maxzoom"] + 1):
             x0, y0 = lonlat_to_tile(w, n, z); x1, y1 = lonlat_to_tile(e, s, z)
             for x in range(x0, x1 + 1):

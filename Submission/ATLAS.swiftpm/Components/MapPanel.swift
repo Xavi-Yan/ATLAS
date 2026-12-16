@@ -218,7 +218,13 @@ struct MapPanelScreen<MapView: View, Controls: View, Callout: View, Panel: View>
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                     .ignoresSafeArea()
 
-                AbovePanel(bottomInset: safe.bottom) { callout }
+                AbovePanel(bottomInset: safe.bottom) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        StreetMapCredit(map: map)
+                        callout
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
 
                 PanelSurface { panel(safe.bottom + 16) }
                     .offset(y: safe.bottom)
@@ -277,6 +283,23 @@ private struct AbovePanel<Content: View>: View {
             content
                 .padding(.horizontal, 14)
                 .padding(.bottom, sheet.currentHeight - bottomInset + 10)
+        }
+    }
+}
+
+/// Credit required by OpenStreetMap's licence, shown while its data is on screen.
+private struct StreetMapCredit: View {
+    let map: MapController
+
+    var body: some View {
+        if StreetTileStore.shared.showsStreets(at: map.camera) {
+            Text("© OpenStreetMap")
+                .font(.system(size: 9.5, weight: .medium))
+                .foregroundStyle(.white.opacity(0.7))
+                .padding(.horizontal, 7).padding(.vertical, 3)
+                .background(Palette.mapLand.opacity(0.85), in: .capsule)
+                .allowsHitTesting(false)
+                .accessibilityLabel("Map data by OpenStreetMap contributors")
         }
     }
 }

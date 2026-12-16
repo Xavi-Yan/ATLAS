@@ -13,7 +13,7 @@ ATLAS/
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
   Resources/      world.atlasmap + streets.atlasmap (offline maps), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (60 tests)
+ATLASTests/       Swift Testing suites (63 tests)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
@@ -75,13 +75,17 @@ Lifecycle depends only on dates. It never depends on the status of individual re
 
 ### Offline map (`Features/Map`)
 
-- **Street maps.** From camera zoom 6.5, `streets.atlasmap` adds roads, railways, water, parks, buildings and names for the areas in `Tools/street_map_areas.json`.
+- **Street maps.** `streets.atlasmap` (68 MB) holds the map itself: coastlines, land cover and big cities for the whole world, and roads, railways, parks, buildings and names for the areas in `Tools/street_map_areas.json`.
   - `StreetMap` reads tiles from the memory-mapped file. If a tile isn't there, it uses a less detailed one around it.
-  - `StreetTileRenderer` draws a tile into an image off the main thread. `StreetTileStore` caches up to 36 of them, so panning only moves finished images.
+  - `StreetTileRenderer` draws a tile into an image off the main thread. `StreetTileStore` caches the recent ones, sized to the screen, so panning only moves finished images. All maps on screen share one queue.
   - Labels are drawn live on top, so they stay upright and sharp and keep clear of pins.
   - Where the data ends, tiles fade into the world map.
-  - To rebuild it: `python3 -I Tools/fetch_street_tiles.py <build> Tools/street_map_areas.json <cache>` (add `--plan` to see the size first), then `python3 -I Tools/build_street_map.py <cache>/<build> ATLAS/Resources/OfflineMap/streets.atlasmap`.
-- **World data.** Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
+  - To rebuild it after changing the sample trips, run from the repository root:
+    1. `python3 -I Tools/make_street_map_areas.py` works out the areas from the sample data.
+    2. `python3 -I Tools/fetch_street_tiles.py <build> Tools/street_map_areas.json <cache>` downloads about 220 MB. Add `--plan` to see the size first.
+    3. `python3 -I Tools/build_street_map.py <cache>/<build> Tools/street_map_areas.json ATLAS/Resources/OfflineMap/streets.atlasmap`
+    4. `python3 -I Tools/trace_routes.py <cache>/<build> ATLAS/Resources/SampleData/sample_routes.json` makes the sample drives and trains follow real roads and tracks.
+- **Country shapes.** Used for visited countries, country names, and as a stand-in while map tiles are being drawn. Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
 - **Projection.** Web Mercator onto the unit square (`MapProjection`).
 - **Camera.** The `MapCamera` (centre and zoom) is `Animatable`, so camera moves interpolate smoothly inside a single `Canvas` pass.
 - **Antimeridian.** Longitudes are unwrapped and three world copies are drawn. Bounds use the *circular* longitude range, so a Tokyo–Houston trip frames the Pacific.

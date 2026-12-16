@@ -20,11 +20,11 @@ nonisolated struct TileKey: Hashable, Sendable {
 /// Shapes in the street map, in drawing order. Raw values match `Tools/build_street_map.py`.
 nonisolated enum StreetShape: UInt8, CaseIterable, Sendable {
     case land, farm, built, green, sand, paved, water, river, building, runway, taxiway
-    case path, service, minor, medium, major, highway, rail, border
+    case path, service, minor, medium, major, highway, rail, border, ice
 
     var isArea: Bool {
         switch self {
-        case .land, .farm, .built, .green, .sand, .paved, .water, .building: true
+        case .land, .farm, .built, .green, .sand, .paved, .water, .building, .ice: true
         default: false
         }
     }
@@ -44,8 +44,9 @@ nonisolated struct StreetLabel: Sendable {
     let point: CGPoint
 }
 
-/// Street-level map data bundled with the app (`streets.atlasmap`), made from OpenStreetMap.
-/// It covers only the areas listed in `Tools/street_map_areas.json`.
+/// Detailed map data bundled with the app (`streets.atlasmap`), made from OpenStreetMap.
+/// The whole world has coastlines, land cover and big cities; the areas listed in
+/// `Tools/street_map_areas.json` go down to streets or buildings.
 nonisolated final class StreetMap: Sendable {
     /// Tile coordinates run 0...extent.
     static let extent: CGFloat = 2048

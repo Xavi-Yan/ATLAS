@@ -59,5 +59,5 @@
 
 ## Known design limitations
 
-- **Street detail only where it's bundled.** Central Tokyo has a full street map. Everywhere else the map is country-level geometry (1:50m), with approximate coastlines and no streets. Adding areas makes the app larger; see `Tools/street_map_areas.json`.
+- **Street detail only where it's bundled.** Every place in the sample trips has streets and buildings. Elsewhere the map shows coastlines, land cover, borders and big cities, but no streets. Adding areas makes the app larger; see `Tools/street_map_areas.json`.
 - **Light sheet over a dark map.** The sheet is light while the map is always dark. A matching dark sheet is planned.

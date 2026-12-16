@@ -84,6 +84,7 @@ struct AtlasMapView: View {
     var onSelect: (MapTarget?) -> Void = { _ in }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.displayScale) private var displayScale
     @State private var lastTranslation: CGSize = .zero
     @State private var pinchStart: MapCamera?
 
@@ -100,6 +101,7 @@ struct AtlasMapView: View {
                 .onAppear {
                     controller.viewSize = geo.size
                     controller.reduceMotion = reduceMotion
+                    StreetTileStore.shared.displayScale = displayScale
                 }
                 .onChange(of: geo.size) { _, size in controller.viewSize = size }
                 .onChange(of: reduceMotion) { _, value in controller.reduceMotion = value }
@@ -212,7 +214,7 @@ private struct MapLayer: View, Animatable {
                 drawStreets(street, &ctx)
                 drawVisitedCountries(&ctx)
                 if showsCountryLabels { drawCountryLabels(&ctx) }
-                drawStreetLabels(street.labels, avoiding: markers, &ctx)
+                if camera.zoom >= StreetTileStore.labelCameraZoom { drawStreetLabels(street.labels, avoiding: markers, &ctx) }
                 drawRoutes(&ctx)
             }
             .onTapGesture(coordinateSpace: .local) { location in
@@ -333,7 +335,7 @@ private struct MapLayer: View, Animatable {
     }
 
     private func drawCountryLabels(_ ctx: inout GraphicsContext) {
-        guard camera.zoom > 2.1, camera.zoom < StreetTileStore.minCameraZoom else { return }
+        guard camera.zoom > 2.1, camera.zoom < 6.5 else { return }
         let maxRank = Int(camera.zoom * 1.4)
         var occupied: [CGRect] = []
         var seen = Set<String>()

@@ -5,15 +5,18 @@ import SwiftUI
 final class StreetTileStore {
     static let shared = StreetTileStore(map: StreetMap(bundle: ResourceBundle.current))
 
-    /// Street detail appears from this camera zoom on; below it the world map is enough.
-    static let minCameraZoom = 6.5
+    /// From this camera zoom on, cities are named and OpenStreetMap is credited on the map.
+    static let labelCameraZoom = 5.0
     private static let maxTileZoom = 16
-    private static let cacheLimit = 36
     private static let workerLimit = 3
 
     /// Changes when a new tile is ready, so maps redraw.
     private(set) var revision = 0
 
+    /// Screen pixels per point; set by the maps on screen.
+    @ObservationIgnored var displayScale: CGFloat = 3
+    /// Room for what's on screen plus some to pan back to. Grows with bigger screens.
+    @ObservationIgnored private var cacheLimit = 16
     @ObservationIgnored let map: StreetMap
     @ObservationIgnored private var images: [TileKey: Image] = [:]
     @ObservationIgnored private var lastUsed: [TileKey: Int] = [:]
@@ -24,7 +27,14 @@ final class StreetTileStore {
     @ObservationIgnored private var failed: Set<TileKey> = []
     @ObservationIgnored private var clock = 0
 
-    init(map: StreetMap) { self.map = map }
+    init(map: StreetMap) {
+        self.map = map
+        Task { [weak self] in
+            for await _ in NotificationCenter.default.notifications(named: UIApplication.didReceiveMemoryWarningNotification).map({ _ in () }) {
+                self?.dropUnusedTiles(keeping: 0)
+            }
+        }
+    }
 
     struct Frame {
         var tiles: [(image: Image, rect: CGRect)] = []
@@ -36,7 +46,7 @@ final class StreetTileStore {
     /// Everything to draw for a camera position, using whatever is ready. Starts work on the rest.
     /// `visible` is in unit coordinates and may extend past the date line.
     func frame(visible: CGRect, zoom: Double) -> Frame {
-        guard !map.isEmpty, zoom >= Self.minCameraZoom else { return Frame() }
+        guard !map.isEmpty else { return Frame() }
         let z = min(max(Int((zoom - 1).rounded()), 0), Self.maxTileZoom)
         let n = 1 << z
         var frame = Frame(coversView: true)
@@ -61,7 +71,7 @@ final class StreetTileStore {
                     missing.append(key)
                     // Until it's ready, show the nearest less detailed tile, or more detailed ones.
                     var ancestor = key
-                    while ancestor.z > 4, images[ancestor] == nil { ancestor = ancestor.parent }
+                    while ancestor.z > 0, images[ancestor] == nil { ancestor = ancestor.parent }
                     if images[ancestor] != nil { underlay[ancestor] = shift }
                     for child in key.children where images[child] != nil { underlay[child] = shift }
                 }
@@ -71,18 +81,32 @@ final class StreetTileStore {
             images[key].map { (image: $0, rect: key.unitRect.offsetBy(dx: shift, dy: 0)) }
         }
         for key in underlay.keys { lastUsed[key] = clock }
+        cacheLimit = max(cacheLimit, (frame.tiles.count + missing.count) * 3 / 2)
         frame.tiles = filler + frame.tiles
         for source in sources { if let tile = data[source] { frame.labels += tile.labels } }
 
         let center = CGPoint(x: visible.midX, y: visible.midY)
-        wanted = missing.sorted { distance($0, center) < distance($1, center) }
+        // Add to the queue instead of replacing it: several maps can be on screen at once, and each
+        // must get its tiles. Old requests fall off the end.
+        let nearestFirst = missing.sorted { distance($0, center) < distance($1, center) }
+        let requested = Set(nearestFirst)
+        wanted = Array((nearestFirst + wanted.filter { !requested.contains($0) }).prefix(32))
         if !wanted.isEmpty { Task { self.work() } }
         return frame
     }
 
+    /// Whether every tile for a view is drawn, without asking for any (used by tests).
+    func frameIsReady(_ visible: CGRect, zoom: Double) -> Bool {
+        let z = Int((zoom - 1).rounded()), n = CGFloat(1 << z)
+        for x in Int(floor(visible.minX * n))...Int(floor(visible.maxX * n)) {
+            for y in Int(floor(visible.minY * n))...Int(floor(visible.maxY * n)) where images[TileKey(z: z, x: x, y: y)] == nil { return false }
+        }
+        return true
+    }
+
     /// Whether street data is drawn at the middle of the map.
     func showsStreets(at camera: MapCamera) -> Bool {
-        guard camera.zoom >= Self.minCameraZoom else { return false }
+        guard camera.zoom >= Self.labelCameraZoom else { return false }
         let n = Double(1 << Self.maxTileZoom)
         let x = camera.center.x - floor(camera.center.x)
         return map.source(for: TileKey(z: Self.maxTileZoom, x: min(Int(x * n), Int(n) - 1), y: min(max(Int(camera.center.y * n), 0), Int(n) - 1))) != nil
@@ -106,19 +130,19 @@ final class StreetTileStore {
             let key = wanted.remove(at: i)
             guard images[key] == nil, let source = map.source(for: key) else { continue }
             rendering.insert(key)
-            let map = map, known = data[source], edges = fadingEdges(of: key)
+            let map = map, known = data[source], edges = fadingEdges(of: key), scale = min(max(displayScale, 1), 2.5)
             Task {
-                let result = await Self.render(key, source: source, known: known, edges: edges, map: map)
+                let result = await Self.render(key, source: source, known: known, edges: edges, scale: scale, map: map)
                 self.finish(key, source: source, tile: result.tile, image: result.image)
             }
         }
     }
 
     @concurrent
-    private nonisolated static func render(_ key: TileKey, source: TileKey, known: StreetMap.Tile?, edges: StreetTileRenderer.Edges,
+    private nonisolated static func render(_ key: TileKey, source: TileKey, known: StreetMap.Tile?, edges: StreetTileRenderer.Edges, scale: CGFloat,
                                            map: StreetMap) async -> (tile: StreetMap.Tile, image: CGImage?) {
         guard let tile = known ?? map.tile(source) else { return (StreetMap.Tile(), nil) }
-        return (tile, StreetTileRenderer.image(for: key, source: source, tile: tile, fading: edges, scale: 3))
+        return (tile, StreetTileRenderer.image(for: key, source: source, tile: tile, fading: edges, scale: scale))
     }
 
     private func finish(_ key: TileKey, source: TileKey, tile: StreetMap.Tile, image: CGImage?) {
@@ -130,15 +154,19 @@ final class StreetTileStore {
         } else {
             failed.insert(key)
         }
-        if images.count > Self.cacheLimit {
-            for (old, _) in lastUsed.sorted(by: { $0.value < $1.value }).prefix(images.count - Self.cacheLimit) where old != key {
-                images[old] = nil
-                lastUsed[old] = nil
-            }
-            let needed = Set(images.keys.compactMap { map.source(for: $0) })
-            data = data.filter { needed.contains($0.key) }
-        }
+        dropUnusedTiles(keeping: cacheLimit)
         revision += 1
         work()
+    }
+
+    /// Forgets the tiles used longest ago, but never ones drawn in the latest frames.
+    private func dropUnusedTiles(keeping limit: Int) {
+        guard images.count > limit else { return }
+        for (old, used) in lastUsed.sorted(by: { $0.value < $1.value }).prefix(images.count - limit) where used < clock - 4 {
+            images[old] = nil
+            lastUsed[old] = nil
+        }
+        let needed = Set(images.keys.compactMap { map.source(for: $0) })
+        data = data.filter { needed.contains($0.key) }
     }
 }

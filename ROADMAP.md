@@ -5,7 +5,7 @@
 What Apple's Swift Student Challenge pages said when this was written (December 2026). **Re-check the official [eligibility](https://developer.apple.com/swift-student-challenge/eligibility/) and [terms](https://developer.apple.com/swift-student-challenge/policy/) pages before submitting.** Rules change every year.
 
 - **Format.** Submit as a ZIP containing an **app playground (`.swiftpm`)** that opens in Swift Playground or Xcode. Some years also allow an Xcode app project. Package projects and command-line tools are not eligible.
-- **Size.** Recent rounds list a ZIP limit far above ATLAS's size. Older rounds (around 2022) used a **25 MB** limit, which is the figure in the original brief. ATLAS's source and resources total about 2 MB (the map is 308 KB, the catalog 80 KB, the icon about 1 MB), so it fits either way.
+- **Size.** Recent rounds list a ZIP limit far above ATLAS's size. Older rounds (around 2022) used a **25 MB** limit, which is the figure in the original brief. The 2027 terms allow **500 MB**. ATLAS is about 70 MB, nearly all of it the offline map, so it fits the 2027 limit but not the old 25 MB one.
 - **Offline.** Judging happens offline, and every resource must be inside the ZIP. ATLAS already uses no network APIs at all.
 - **No sign-in.** The app must work immediately. ATLAS seeds sample data on first launch, so a judge lands on a living Japan trip.
 - **Three minutes.** The experience should be understandable in about three minutes. A suggested demo path:
@@ -42,7 +42,7 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 ## Next features
 
 - **Map**
-  - Street maps for the other sample cities (Tokyo is done). About 130 MB to download and 60 MB in the app before trimming.
+  - Street maps for more cities, or a download-a-city option, so trips people add themselves get streets too.
   - Optional MapKit mode for street-level detail when online, with the offline map kept as the default and fallback.
   - A dark-styled itinerary sheet to match the map.
 - **Data entry**

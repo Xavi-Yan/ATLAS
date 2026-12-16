@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Packs the tiles downloaded by fetch_street_tiles.py into streets.atlasmap, ATLAS's offline street map.
 
-Usage: python3 -I build_street_map.py <tile-dir, e.g. cache/20261214> <output.atlasmap>
+Usage: python3 -I build_street_map.py <tile-dir, e.g. cache/20261214> <areas.json> <output.atlasmap>
 
 Input: Protomaps basemap tiles (Mapbox Vector Tiles), made from OpenStreetMap data.
 Output contains OpenStreetMap data, (c) OpenStreetMap contributors, under the ODbL.
@@ -18,12 +18,12 @@ Binary format (little endian, varint = LEB128, zigzag for signed):
         u8 angle (0...180 degrees in 180 steps, 255 = level), u16 x, u16 y, u8 byteCount, name (UTF-8)
   Coordinates run 0...2048 across a tile and may go slightly outside it.
 """
-import glob, math, os, struct, sys, zlib
+import importlib.util, json, math, os, struct, sys, zlib
 
 EXTENT = 2048
 (LAND, FARM, BUILT, GREEN, SAND, PAVED, WATER, RIVER, BUILDING, RUNWAY, TAXIWAY,
- PATH, SERVICE, MINOR, MEDIUM, MAJOR, HIGHWAY, RAIL, BORDER) = range(19)
-AREAS = {LAND, FARM, BUILT, GREEN, SAND, PAVED, WATER, BUILDING}
+ PATH, SERVICE, MINOR, MEDIUM, MAJOR, HIGHWAY, RAIL, BORDER, ICE) = range(20)
+AREAS = {LAND, FARM, BUILT, GREEN, SAND, PAVED, WATER, BUILDING, ICE}
 (CITY, DISTRICT, NEIGHBOURHOOD, STATION, PARK, WATERNAME, ROADNAME, AIRPORT) = range(8)
 
 LANDUSE = {}
@@ -31,9 +31,14 @@ for k in "farmland orchard vineyard allotments".split(): LANDUSE[k] = FARM
 for k in ("aerodrome airfield industrial military naval_base railway commercial retail school university college "
           "hospital kindergarten").split(): LANDUSE[k] = BUILT
 for k in ("park garden forest wood grass grassland meadow scrub golf_course cemetery recreation_ground "
-          "nature_reserve pitch playground zoo wetland village_green").split(): LANDUSE[k] = GREEN
+          "pitch playground zoo wetland village_green").split(): LANDUSE[k] = GREEN
 for k in "beach sand".split(): LANDUSE[k] = SAND
 for k in "pedestrian platform pier".split(): LANDUSE[k] = PAVED
+
+LANDUSE["glacier"] = ICE
+# Broad land cover, used instead of land use in the widest views (tile zoom 7 and below).
+LANDCOVER = {"forest": GREEN, "farmland": FARM, "grassland": FARM, "scrub": FARM, "barren": SAND, "glacier": ICE, "urban_area": BUILT}
+WIDE = 7
 
 # ---- Vector tile reading
 
@@ -107,6 +112,28 @@ def layers(b):
                 yield kind, attrs, lambda geo=geo: geometry(packed(geo), EXTENT / extent)
         yield name, read()
 
+# ---- Leaving out what can't be seen (a tile is shown about 512 points wide, so 4 units = 1 point)
+
+def area_of(p):
+    return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(p, p[1:] + p[:1]))) / 2
+
+def simplified(p, tolerance):
+    """Douglas-Peucker: drops points closer than `tolerance` units to the line without them."""
+    if len(p) < 3: return p
+    keep = [False] * len(p); keep[0] = keep[-1] = True
+    stack = [(0, len(p) - 1)]
+    while stack:
+        a, b = stack.pop()
+        (ax, ay), (bx, by) = p[a], p[b]
+        dx, dy = bx - ax, by - ay; n = math.hypot(dx, dy)
+        far, at = tolerance, 0
+        for i in range(a + 1, b):
+            x, y = p[i][0] - ax, p[i][1] - ay
+            d = abs(dx * y - dy * x) / n if n else math.hypot(x, y)
+            if d > far: far, at = d, i
+        if at: keep[at] = True; stack += [(a, at), (at, b)]
+    return [q for q, k in zip(p, keep) if k]
+
 # ---- Choosing what to keep
 
 def english(a):
@@ -117,6 +144,7 @@ def english(a):
 
 def road_class(a, z):
     k, d = a.get("kind"), a.get("kind_detail") or ""
+    if z < 5: return None
     if k == "aeroway": return RUNWAY if d == "runway" else TAXIWAY if z >= 12 else None
     if a.get("is_tunnel") and (z >= 13 or k == "rail"): return None
     if k == "rail": return RAIL if d in ("rail", "light_rail", "monorail", "narrow_gauge") and not a.get("service") else None
@@ -150,8 +178,12 @@ def road_label_spot(part):
 
 def convert(data, z):
     groups, labels, road_names = {}, [], {}
+    soft = {FARM, BUILT, GREEN, SAND, PAVED, ICE}
     def add(cls, parts, area):
         for p in parts:
+            if cls != BUILDING:
+                if area and cls != LAND and area_of(p) < (90 if z >= 14 else 160 if cls == WATER else 260): continue
+                p = simplified(p, 3 if cls in soft and z <= 13 else 1.5)
             q = [p[0]]
             for pt in p[1:]:
                 if pt != q[-1]: q.append(pt)
@@ -165,13 +197,14 @@ def convert(data, z):
         for t, a, geo in feats:
             k = a.get("kind")
             if layer == "earth" and t == 3: add(LAND, geo(), True)
-            elif layer == "landuse" and t == 3 and k in LANDUSE: add(LANDUSE[k], geo(), True)
+            elif layer == "landcover" and z <= WIDE and t == 3 and k in LANDCOVER: add(LANDCOVER[k], geo(), True)
+            elif layer == "landuse" and z > WIDE and t == 3 and k in LANDUSE: add(LANDUSE[k], geo(), True)
             elif layer == "water":
-                if t == 3 and k != "ocean": add(WATER, geo(), True)
+                if t == 3: add(WATER, geo(), True)
                 elif t == 2 and (k in ("river", "canal") or z >= 14): add(RIVER, geo(), False)
                 elif t == 1 and k not in ("swimming_pool", "fountain"): label(WATERNAME, a, geo()[0][0], 2)
             elif layer == "buildings" and t == 3 and z >= 14 and k == "building": add(BUILDING, geo(), True)
-            elif layer == "boundaries" and k in ("country", "region") and z <= 10: add(BORDER, geo(), False)
+            elif layer == "boundaries" and (k == "country" or k == "region" and z >= 6) and z <= 10: add(BORDER, geo(), False)
             elif layer == "roads" and t == 2:
                 c = road_class(a, z)
                 if c is None: continue
@@ -219,10 +252,14 @@ def encode(groups, labels):
     return c.compress(bytes(out)) + c.flush()
 
 def main():
-    src, dest = sys.argv[1:3]
+    src, areas_path, dest = sys.argv[1:4]
+    spec = importlib.util.spec_from_file_location("fetch", os.path.join(os.path.dirname(os.path.abspath(__file__)), "fetch_street_tiles.py"))
+    fetch = importlib.util.module_from_spec(spec); spec.loader.exec_module(fetch)
+    areas = [a for a in json.load(open(areas_path))["areas"] if not a.get("tracing_only")]
     tiles, by_zoom = [], {}
-    for path in glob.glob(os.path.join(src, "*.mvt")):
-        z, x, y = map(int, os.path.basename(path)[:-4].split("-"))
+    for z, x, y in sorted(fetch.wanted(areas)):
+        path = os.path.join(src, f"{z}-{x}-{y}.mvt")
+        if not os.path.exists(path): continue  # Open sea has no tile.
         tiles.append((z, x, y, encode(*convert(open(path, "rb").read(), z))))
     tiles.sort()
     offset = 9 + 17 * len(tiles)

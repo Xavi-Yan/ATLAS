@@ -14,8 +14,9 @@ enum Palette {
     static let success = Color(red: 0.24, green: 0.78, blue: 0.45)
 
     // The map is always dark (light content panels float over a dark map).
-    static let mapOcean = Color(red: 0.050, green: 0.066, blue: 0.094)
-    static let mapLand = Color(red: 0.125, green: 0.145, blue: 0.188)
+    // Same colours as the street map, so zooming in feels continuous.
+    static let mapOcean = Color(cgColor: StreetMapStyle.night.water)
+    static let mapLand = Color(cgColor: StreetMapStyle.night.land)
     static let mapBorder = Color.white.opacity(0.09)
     static let mapLabel = Color.white.opacity(0.38)
     static let mapVisited = Color(red: 0.56, green: 0.42, blue: 0.96).opacity(0.42)
