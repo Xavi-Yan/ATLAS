@@ -90,7 +90,7 @@ enum SampleDataSeeder {
                                    extra: [(35.6285, 139.7387), (35.5079, 139.6175), (35.256, 139.155), (35.104, 139.077), (34.98, 138.39), (34.70, 137.73), (35.1709, 136.8815), (35.32, 136.68), (35.31, 136.29)])
         shinkansen.platform = "16"; shinkansen.carriage = "7"; shinkansen.seat = "12E"
         let ryokan = b.stay(trip, "stay-hiiragiya", in: d(4), out: d(6), inTime: (15, 0), outTime: (10, 0))
-        ryokan.roomDetails = "Garden-view tatami room, kaiseki dinner included"; ryokan.confirmationCode = "HRG-0412"
+        ryokan.roomDetails = "Garden-view tatami room"; ryokan.confirmationCode = "HRG-0412"
         b.visit(trip, "poi-kiyomizudera", day: d(4), time: (16, 0))
         b.dine(trip, "dine-kikunoi", day: d(4), time: (19, 0), party: 2, reference: "KKN-88412", price: 4)
 

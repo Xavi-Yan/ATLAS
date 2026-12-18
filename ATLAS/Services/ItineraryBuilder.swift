@@ -60,7 +60,7 @@ enum ItineraryBuilder {
                 let day = j.departureDay
                 let sort = j.departureTime ?? day.date(hour: 9, minute: 0, in: tz)
                 var subtitle = j.routeText
-                if let arrival = j.arrivalTime {
+                if let arrival = j.currentArrival {
                     subtitle += " · Arr \(Format.time(arrival, in: j.arrivalTimeZone))"
                 }
                 result.append(ItineraryEntry(
@@ -68,7 +68,9 @@ enum ItineraryBuilder {
                     timeText: j.departureTime.map { Format.time($0, in: tz) },
                     zoneText: j.departureTime.map { Format.zoneAbbreviation(tz, at: $0) },
                     title: j.title, subtitle: subtitle, symbol: j.mode.symbol, mode: j.mode,
-                    statusText: j.status == .planned ? nil : j.status.title,
+                    statusText: j.delayMinutes > 0 && j.status != .completed && j.status != .cancelled
+                        ? "\(Format.duration(TimeInterval(j.delayMinutes * 60))) late"
+                        : (j.status == .planned ? nil : j.status.title),
                     isDone: j.status == .completed, isMuted: j.status == .cancelled,
                     arrivalDayOffset: j.arrivalDayOffset))
             }

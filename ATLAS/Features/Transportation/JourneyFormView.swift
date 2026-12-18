@@ -313,7 +313,13 @@ struct JourneyFormView: View {
         journey.arrivalTimeZoneID = d.timeZoneID
         journey.departureDayKey = DayKey(departure, timeZone: originTZ).string
         journey.departureTime = hasDepartureTime ? departure : nil
-        journey.arrivalTime = hasArrival ? arrival : nil
+        let newArrival = hasArrival ? arrival : nil
+        if journey.arrivalTime != newArrival {
+            // A reported delay is measured from the old schedule, so it no longer applies.
+            journey.expectedArrival = nil
+            journey.rescueUndo = nil
+        }
+        journey.arrivalTime = newArrival
         journey.actualDeparture = hasActualTimes ? actualDeparture : nil
         journey.actualArrival = hasActualTimes ? actualArrival : nil
         journey.operatorName = operatorName.trimmingCharacters(in: .whitespaces)

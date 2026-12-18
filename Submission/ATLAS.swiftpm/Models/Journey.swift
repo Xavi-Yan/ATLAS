@@ -21,6 +21,10 @@ final class Journey {
     var arrivalTimeZoneID: String = TimeZone.current.identifier
     var actualDeparture: Date?
     var actualArrival: Date?
+    /// A later arrival the traveler reported. `arrivalTime` keeps the original schedule.
+    var expectedArrival: Date?
+    /// What "Undo" restores after a plan was changed because of a delay (see `RescueUndo`).
+    var rescueUndoData: Data?
 
     var operatorName: String = ""
     var serviceNumber: String = ""
@@ -97,8 +101,8 @@ extension Journey {
     /// Calendar-day offset between departure and arrival in their own local zones
     /// (+1 for overnight flights, −1 when crossing the date line eastbound).
     var arrivalDayOffset: Int {
-        guard let arrivalDay else { return 0 }
-        return departureDay.days(to: arrivalDay)
+        guard let currentArrival else { return 0 }
+        return departureDay.days(to: DayKey(currentArrival, timeZone: arrivalTimeZone))
     }
 
     var duration: TimeInterval? {

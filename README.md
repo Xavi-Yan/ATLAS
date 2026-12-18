@@ -40,6 +40,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | Tab | What it does |
 |---|---|
 | **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
+| **Plans Changed** (on an upcoming journey) | Say what happened in your own words. Apple Intelligence reads it on the device, ATLAS finds what no longer fits, and you preview the new day on the map before applying it. Works with manual controls where Apple Intelligence isn't available. |
 | **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
 | **Footprints** | The same layout: every route and visited country on the map, with a panel of statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |
@@ -50,7 +51,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 sh Tools/make_swiftpm.sh
 ```
 
-This generates `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (1.3 MB) from this project. See [ROADMAP.md](ROADMAP.md).
+This generates `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (about 67 MB) from this project. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 

@@ -49,6 +49,13 @@
 - **Rapid add.** After saving, "Add Another" keeps the last date and city, so a whole day of restaurants and sights can be entered quickly.
 - **Empty states always offer the next action.** A new trip shows four large add tiles. With no trip at all, the app offers Create Trip and past trips.
 
+### Plans Changed
+
+- **One set of controls.** What Apple Intelligence understood appears in the same delay and keep controls the traveler can set by hand. Mistakes are visible and easy to correct.
+- **Preview before saving.** The map can't show "moved to another day", so the preview shows one day at a time with numbered stops. The plan that moves is faded and struck through on its old day and orange on its new one.
+- **Honest labels.** Text written by the model says so. Suggestions mention what ATLAS doesn't know, such as opening hours.
+- **No accidental apply.** "Apply to Trip" ignores taps for the first moment, because it appears where "See New Plan" was. Undo stays on the journey.
+
 ## Accessibility
 
 - Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.
