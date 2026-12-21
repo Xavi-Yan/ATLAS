@@ -8,10 +8,10 @@ Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds
 xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-### Latest result (2026-12-16, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
+### Latest result (2026-12-21, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
 
 ```
-✔ Test run with 63 tests in 10 suites passed after 0.852 seconds.
+✔ Test run with 92 tests in 12 suites passed. (3 skipped: Apple Intelligence isn't ready in the simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -25,12 +25,26 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 | Itinerary | **Itinerary** (4): one stay → check-in and check-out rows counted once; empty days, city titles, day numbers and today; filters hide rows but not data; sharing permissions hide categories |
 | Persistence and relationships | **Persistence and relationships** (5): dining visit + memory + photo bytes round-trip through a fresh context, inverses maintained; date-only values stay dates; deleting a trip cascades to every record, memory and media asset but keeps `Place`s; deleting a record removes its memories but keeps the trip; catalog places are de-duplicated |
 | Restaurant counts and Footprints aggregation | **Footprints statistics** (8): visits vs. unique restaurants, with planned and skipped excluded; only completed journeys count, with time and distance; connections are transit stops and returning home isn't a visit; a long layover with a visit *is* a visit; places de-duplicated across trips, plus the year filter; friend trips respect permissions; sample-data totals are internally consistent |
-| No duplicate seeding | **Sample data** (3): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (current Japan trip, at least 2 complete dining visits with memories, upcoming New York, past road trip, at least 3 friends, honest flight routes); Reset removes only sample data |
+| No duplicate seeding | **Sample data** (5): seeding twice, or with the version flag lost, never duplicates; the sample data meets the brief (Japan is the next trip, New York follows, nothing in a future trip looks finished, at least 2 complete dining visits with memories, past road trip, at least 3 friends, honest flight routes); Japan has the same dates on five launch days from December to May 18, and moves on a year after that; Reset removes only sample data |
 | Shared panel | **Map panel** (9): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
 
+### Trip Rescue
+
+`TripRescueTests` covers conflicts, options, both preview days, apply, undo, turning the model's answers into minutes, the fact check, and the flow with a scripted reader and with none.
+
+`TripRescueLiveTests` asks the real on-device model. It is skipped unless Apple Intelligence is ready, so run it on a supported iPhone or iPad. "My Mac (Designed for iPad)" also works, once Xcode has registered the Mac with your developer team.
+
+Before that, the same code was run on a Mac from the command line against 60 sentences and 32 replies. [ARCHITECTURE.md](ARCHITECTURE.md) has the results. They were repeated on 2026-12-21 with Japan as a future trip, which gives the model five journeys to choose from instead of four: same results, plus 14 of 14 new sentences about the flights and trains.
+
+Checked by hand in the iPhone 17 simulator (2026-12-19): open the train, set 3 h, preview Sunday and Monday, apply, see the new arrival and the Undo card, undo. The Apple Intelligence screens were checked for layout only, with prepared answers, including dark mode and large text.
+
+Repeated on 2026-12-21 with the fixed dates, up to the preview: **Next Trip · May 19 – 28, 2027**, Transport filter, Kyoto train on Sunday, May 23, 3 h, preview May 23 and 24.
+
 ## Manual verification in the iOS Simulator (2026-12-08)
+
+The Japan trip was still under way ("Day 4 of 10") in these checks. Since 2026-12-21 it is an upcoming trip, so Footprints now shows 4 countries, 15 cities, 3 trips and 17 journeys.
 
 Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check below was performed by actually launching the app and taking screenshots.
 
@@ -65,6 +79,7 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 
 ### Not verified
 
+- Trip Rescue with Apple Intelligence on a real iPhone or iPad.
 - **VoiceOver.** Not run end-to-end. Labels and traits were audited in code only.
 - **Large Dynamic Type sizes, iPad layout and landscape.**
 - **PhotosPicker import.** Not exercised; it needs photos in the simulator library.

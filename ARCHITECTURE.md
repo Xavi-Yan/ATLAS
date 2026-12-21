@@ -13,7 +13,7 @@ ATLAS/
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
   Resources/      world.atlasmap + streets.atlasmap (offline maps), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (63 tests)
+ATLASTests/       Swift Testing suites (90 tests; 3 need Apple Intelligence)
 Tools/            Data, icon and .swiftpm generators (not shipped)
 Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
 ```
@@ -96,6 +96,38 @@ Lifecycle depends only on dates. It never depends on the status of individual re
   - Labels appear only at higher zoom levels.
 - **Interaction.** Hit-testing for routes and markers happens in screen space. Pan has momentum, which is disabled under Reduce Motion. Pinch zoom is anchored at the touch point.
 
+### Trip Rescue (`TripRescue`, `RescueAssistant`)
+
+"Plans Changed" on a journey turns a sentence like "My train gets in three hours late. Keep dinner." into a checked proposal.
+
+| Step | Who | Where |
+|---|---|---|
+| Read the sentence: timing, which journey, what to keep | Apple Intelligence (on-device Foundation Models) | `OnDeviceRescueReader` |
+| Turn the reading into minutes | Swift | `RescueTiming` |
+| Find conflicts, work out options, preview a day | Swift | `TripRescue.plan`, `.options`, `.preview` |
+| Put the result into words | Apple Intelligence, then checked by Swift | `explain`, `RescueWording.isFaithful` |
+| Understand a typed reply to the options | Apple Intelligence | `choice` |
+| Save, undo | Swift | `TripRescue.apply`, `.undo` |
+
+Why it is split this way. These are measurements with the real model on a Mac (macOS 27.2), using the sample Japan trip:
+
+| Design | Result |
+|---|---|
+| One big form for everything | 3 of 34 sentences fully right; it marked nearly every plan as "keep" |
+| The model calls Swift tools and plans by itself | 6 of 14; wrong time arithmetic and assumed requests |
+| Small separate requests with examples (used) | 59 of 60 fully right, including 26 of 26 written after the prompts were tuned |
+| Replies to the options, described by button title only | 11 of 16 |
+| Replies, with each option described in full (used) | 31 of 32 |
+| Explanation, conflict first, with examples (used) | 11 of 11 passed the fact check |
+
+Rules that follow from this:
+
+- Guided generation limits answers to records that exist, so the model can't invent a booking.
+- A clock time the model copied beats any arithmetic it did.
+- An explanation is shown only if its times match the plan, every conflict is mentioned, and nothing that fits is called a problem. Otherwise ATLAS shows its own plain text.
+- The delay controls and "Keep as planned" switches are the same state the model fills in, so the flow works without Apple Intelligence, after a safety-filter refusal, or after an unclear answer.
+- Reservations start protected. Only one plan is moved at a time, nothing is saved before "Apply to Trip", and the scheduled arrival is never overwritten (`Journey.expectedArrival` holds the new one).
+
 ### Shared map-and-panel layout (`Components/MapPanel.swift`)
 
 Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.
@@ -119,4 +151,4 @@ Matching is diacritic- and width-insensitive. A future MapKit or provider-backed
 
 ## App lifecycle
 
-`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data.
+`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.

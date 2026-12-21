@@ -7,13 +7,13 @@ What Apple's Swift Student Challenge pages said when this was written (December 
 - **Format.** Submit as a ZIP containing an **app playground (`.swiftpm`)** that opens in Swift Playground or Xcode. Some years also allow an Xcode app project. Package projects and command-line tools are not eligible.
 - **Size.** Recent rounds list a ZIP limit far above ATLAS's size. Older rounds (around 2022) used a **25 MB** limit, which is the figure in the original brief. The 2027 terms allow **500 MB**. ATLAS is about 70 MB, nearly all of it the offline map, so it fits the 2027 limit but not the old 25 MB one.
 - **Offline.** Judging happens offline, and every resource must be inside the ZIP. ATLAS already uses no network APIs at all.
-- **No sign-in.** The app must work immediately. ATLAS seeds sample data on first launch, so a judge lands on a living Japan trip.
+- **No sign-in.** The app must work immediately. ATLAS seeds sample data on first launch, so a judge lands on the Japan trip. Its dates are fixed at May 19–28, 2027, so it is still ahead for every judge. Apple hasn't published a results date for 2027; if judging looks likely to run past mid-May, move `japanStart` in `SampleDataSeeder.swift`.
 - **Three minutes.** The experience should be understandable in about three minutes. A suggested demo path:
-  1. On the **Trip** tab: map, sheet, tap the flight, see the great-circle route and time zones.
-  2. Tap a restaurant to see its memory and photo.
-  3. Open **Footprints** for the world map and statistics.
-  4. Open **Friends** to see privacy-first sharing.
-  5. **Add Trip**: create one in 15 seconds.
+  1. On the **Trip** tab, tap **Transport**, open the Tokyo → Kyoto train (May 23) and tap **Plans Changed**.
+  2. Say "My train gets in three hours late. Keep dinner." Preview both days on the map, then apply and undo.
+  3. Open **Footprints** for the world map and statistics of past trips.
+  4. Tap the trip name on **Trip**, choose **London & Paris**, and open Dishoom to see its memory and illustration.
+  5. Open **Friends** to see privacy-first sharing.
 - **English only.** All UI and docs are in English.
 
 ### Building the submission (done)
@@ -24,7 +24,7 @@ The app playground is generated from this Xcode project, so there is only one co
 sh Tools/make_swiftpm.sh
 ```
 
-This writes `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (1.3 MB, 74 files). The script:
+This writes `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (about 67 MB). The script:
 
 1. Copies `App`, `Models`, `Persistence`, `Services`, `Components` and `Features` into the package.
 2. Copies the `.atlasmap` files and `catalog.json` into `Resources/` (`.process`), plus `Assets.xcassets` for the icon and accent colour.
@@ -38,6 +38,7 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 
 - Open the ZIP in the **Swift Playground app on iPad or Mac**. It has only been built and run through Xcode. The package uses `swift-tools-version: 6.2` (needed for `.defaultIsolation`), so it requires a Swift Playground version with a Swift 6.2 or later toolchain.
 - Run it once with Wi-Fi off on a physical device.
+- Try **Plans Changed** on a real iPhone or iPad with Apple Intelligence on. The simulator reports that the model isn't ready.
 
 ## Next features
 

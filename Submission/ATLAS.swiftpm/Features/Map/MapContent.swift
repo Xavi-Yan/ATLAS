@@ -33,6 +33,8 @@ struct MapMarker: Identifiable {
     var cityName: String = ""
     var label: String? = nil
     var isMuted = false
+    /// Shown instead of the symbol. Markers with a badge are never grouped, so a numbered day stays readable.
+    var badge: String? = nil
 }
 
 struct MapContent {
