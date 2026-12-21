@@ -16,7 +16,7 @@ It is designed to run completely offline, which makes it suitable for the Swift 
 
 1. Open `ATLAS.xcodeproj`.
 2. Select the **ATLAS** scheme and an iPhone simulator, then press Run.
-3. On first launch, ATLAS seeds illustrative sample data. That includes a Japan trip on day 4 of 10, an upcoming New York trip, past trips and three fictional friends.
+3. On first launch, ATLAS seeds illustrative sample data. That includes an upcoming Japan trip (May 19–28, 2027), a New York trip after it, past trips and three fictional friends.
 
 Launch arguments, useful for testing:
 
@@ -25,7 +25,7 @@ Launch arguments, useful for testing:
 | `-ATLASInMemory` | Uses a throwaway in-memory store |
 | `-ATLASNoSampleData` | Starts with no sample data (empty state) |
 
-Sample dates are set relative to the first launch, so the Japan trip ends about a week later. **Footprints → ⓘ → Reset Sample Data** recreates the samples with fresh dates and keeps your own trips.
+Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If ATLAS is first opened on or after May 19, 2027, the same plans move about a year later. Past trips and friends' trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
 
 ## Run the tests
 

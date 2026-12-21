@@ -129,15 +129,23 @@ struct SeedingTests {
 
     @Test func sampleDataMeetsTheBrief() throws {
         let context = ModelContext(try Fixture.container())
-        let today = Fixture.day("2027-06-15")
+        let today = Fixture.day("2027-03-10")
         SampleDataSeeder.seedIfNeeded(context: context, today: today, defaults: freshDefaults())
         let trips = try context.fetch(FetchDescriptor<Trip>())
         let selection = TripSelector.select(from: trips, manualID: nil, today: today)
         #expect(selection.trip?.name == "Japan Discovery")
-        #expect(selection.lifecycle == .active)
+        #expect(selection.lifecycle == .upcoming)
 
-        let japan = try #require(selection.trip)
-        let completeDining = japan.diningVisits.filter { $0.isConfirmed && $0.rating != nil && !$0.memories.isEmpty }
+        // Nothing in a future trip may look as if it already happened.
+        for trip in trips where trip.lifecycle(today: today) == .upcoming {
+            #expect(trip.journeys.allSatisfy { $0.status == .planned || $0.status == .booked }, "\(trip.name)")
+            #expect(trip.stays.allSatisfy { $0.bookingStatus == .planned || $0.bookingStatus == .booked }, "\(trip.name)")
+            #expect(trip.visits.allSatisfy { $0.status == .planned }, "\(trip.name)")
+            #expect(trip.diningVisits.allSatisfy { $0.status == .planned && $0.rating == nil }, "\(trip.name)")
+            #expect(trip.memories.isEmpty, "\(trip.name)")
+        }
+
+        let completeDining = trips.filter(\.isMine).flatMap(\.diningVisits).filter { $0.isConfirmed && $0.rating != nil && !$0.memories.isEmpty }
         #expect(completeDining.count >= 2)
         #expect(trips.contains { $0.isMine && $0.lifecycle(today: today) == .upcoming && $0.name.contains("New York") })
         #expect(trips.contains { $0.isMine && $0.journeys.contains { $0.mode == .drive } && $0.lifecycle(today: today) == .past })
@@ -146,6 +154,28 @@ struct SeedingTests {
         // Every journey's route is honestly labelled.
         for j in trips.flatMap(\.journeys) where j.mode == .flight {
             #expect(j.routeGeometry?.source == .greatCircle || j.routeGeometry?.source == .recorded)
+        }
+    }
+
+    @Test("Japan has the same dates and stays the next trip, whenever a judge opens ATLAS",
+          arguments: ["2026-12-21", "2027-02-08", "2027-03-01", "2027-03-31", "2027-05-18"])
+    func japanDatesAreFixed(launch: String) throws {
+        let context = ModelContext(try Fixture.container())
+        let today = Fixture.day(launch)
+        SampleDataSeeder.seed(context: context, today: today)
+        let trips = try context.fetch(FetchDescriptor<Trip>())
+        let japan = try #require(TripSelector.select(from: trips, manualID: nil, today: today).trip)
+        #expect(japan.name == "Japan Discovery")
+        #expect(japan.startDayKey == "2027-05-19" && japan.endDayKey == "2027-05-28")
+        #expect(trips.first { $0.sampleKey == "newyork" }?.startDayKey == "2027-06-17")
+        let train = try #require(japan.journeys.first { $0.serviceNumber == "Nozomi 225" })
+        #expect(train.departureDay.weekdayName == "Sunday")
+        #expect(train.canReportDelay(today: today))
+    }
+
+    @Test func japanMovesOnAYearOnceItsDatesHavePassed() {
+        for launch in ["2027-05-19", "2027-05-24", "2027-12-01"] {
+            #expect(SampleDataSeeder.upcomingJapanStart(today: Fixture.day(launch)).string == "2028-05-17")
         }
     }
 

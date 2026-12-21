@@ -151,4 +151,4 @@ Matching is diacritic- and width-insensitive. A future MapKit or provider-backed
 
 ## App lifecycle
 
-`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data.
+`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.

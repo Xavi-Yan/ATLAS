@@ -294,8 +294,8 @@ struct TripRescueTests {
 
     @Test func messageAboutAnotherJourneySwitchesToIt() async throws {
         let japan = try Japan()
-        // Upcoming journeys in order: Nozomi 225, Special Rapid, JL 112, NH 114.
-        let reader = ScriptedReader(reading: .init(evidence: "20 minutes", kind: "amount of delay", hours: 0, minutes: 20, clock: ""), journeyIndex: 1)
+        // Upcoming journeys in order: UA 7, Nozomi 225, Special Rapid, JL 112, NH 114.
+        let reader = ScriptedReader(reading: .init(evidence: "20 minutes", kind: "amount of delay", hours: 0, minutes: 20, clock: ""), journeyIndex: 2)
         let session = RescueSession(journey: japan.train, trip: japan.trip, reader: reader)
         session.message = "The Osaka train is 20 minutes late"
         await session.read()

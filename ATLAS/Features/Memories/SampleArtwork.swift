@@ -10,7 +10,7 @@ struct SampleArtwork: View {
             let w = size.width, h = size.height
             let rect = CGRect(origin: .zero, size: size)
             switch key {
-            case "pacific-clouds":
+            case "wing-sunrise":
                 sky(&ctx, rect, [.init(red: 0.10, green: 0.14, blue: 0.32), .init(red: 0.95, green: 0.55, blue: 0.35)])
                 sun(&ctx, CGPoint(x: w * 0.7, y: h * 0.72), r: h * 0.12, .init(red: 1, green: 0.85, blue: 0.6))
                 for i in 0..<6 {
@@ -21,18 +21,6 @@ struct SampleArtwork: View {
                 wing.move(to: CGPoint(x: 0, y: h * 0.32)); wing.addLine(to: CGPoint(x: w * 0.62, y: h * 0.5))
                 wing.addLine(to: CGPoint(x: w * 0.6, y: h * 0.56)); wing.addLine(to: CGPoint(x: 0, y: h * 0.48)); wing.closeSubpath()
                 ctx.fill(wing, with: .color(.init(white: 0.12)))
-            case "temple-smoke":
-                sky(&ctx, rect, [.init(red: 0.98, green: 0.82, blue: 0.62), .init(red: 0.86, green: 0.45, blue: 0.32)])
-                sun(&ctx, CGPoint(x: w * 0.25, y: h * 0.3), r: h * 0.1, .init(red: 1, green: 0.95, blue: 0.8))
-                for tier in 0..<4 {
-                    let tw = w * (0.55 - Double(tier) * 0.1), y = h * (0.78 - Double(tier) * 0.15)
-                    var roof = Path()
-                    roof.move(to: CGPoint(x: w / 2 - tw / 2 - 12, y: y)); roof.addLine(to: CGPoint(x: w / 2 + tw / 2 + 12, y: y))
-                    roof.addLine(to: CGPoint(x: w / 2 + tw / 3, y: y - h * 0.06)); roof.addLine(to: CGPoint(x: w / 2 - tw / 3, y: y - h * 0.06)); roof.closeSubpath()
-                    ctx.fill(roof, with: .color(.init(red: 0.25, green: 0.08, blue: 0.08)))
-                    ctx.fill(Path(CGRect(x: w / 2 - tw / 3, y: y, width: tw * 2 / 3, height: h * 0.09)), with: .color(.init(red: 0.55, green: 0.12, blue: 0.1)))
-                }
-                ctx.fill(Path(CGRect(x: 0, y: h * 0.87, width: w, height: h * 0.13)), with: .color(.init(red: 0.3, green: 0.18, blue: 0.14)))
             case "lantern-alley":
                 sky(&ctx, rect, [.init(red: 0.06, green: 0.04, blue: 0.08), .init(red: 0.22, green: 0.08, blue: 0.06)])
                 for row in 0..<3 {
@@ -43,15 +31,6 @@ struct SampleArtwork: View {
                     }
                 }
                 ctx.fill(Path(CGRect(x: 0, y: h * 0.82, width: w, height: h * 0.18)), with: .color(.init(red: 0.12, green: 0.06, blue: 0.05)))
-            case "sushi-counter":
-                sky(&ctx, rect, [.init(red: 0.85, green: 0.72, blue: 0.55), .init(red: 0.62, green: 0.45, blue: 0.3)])
-                let colors: [Color] = [.init(red: 0.95, green: 0.45, blue: 0.35), .init(red: 0.98, green: 0.7, blue: 0.4), .init(red: 0.85, green: 0.25, blue: 0.3), .init(red: 0.95, green: 0.55, blue: 0.45)]
-                ctx.fill(Path(roundedRect: CGRect(x: w * 0.08, y: h * 0.4, width: w * 0.84, height: h * 0.3), cornerRadius: 8), with: .color(.init(red: 0.2, green: 0.22, blue: 0.2)))
-                for i in 0..<5 {
-                    let x = w * (0.13 + Double(i) * 0.15)
-                    ctx.fill(Path(roundedRect: CGRect(x: x, y: h * 0.52, width: w * 0.12, height: h * 0.1), cornerRadius: 10), with: .color(.white))
-                    ctx.fill(Path(roundedRect: CGRect(x: x - 2, y: h * 0.47, width: w * 0.12 + 4, height: h * 0.08), cornerRadius: 10), with: .color(colors[i % colors.count]))
-                }
             case "coast-bridge":
                 sky(&ctx, rect, [.init(white: 0.86), .init(red: 0.6, green: 0.68, blue: 0.74)])
                 ctx.fill(Path(CGRect(x: 0, y: h * 0.72, width: w, height: h * 0.28)), with: .color(.init(red: 0.25, green: 0.4, blue: 0.5)))

@@ -3,12 +3,24 @@ import SwiftData
 
 /// Seeds illustrative SAMPLE data exactly once per dataset version.
 ///
-/// Dates are relative to the first launch so the demo always has a current trip, an upcoming
-/// trip and travel history. Every record is flagged `isSample`; flight numbers and schedules
-/// are illustrative, not verified live information.
+/// Your upcoming trips (Japan, then New York) have fixed dates, so everyone who opens ATLAS sees
+/// the same plans still ahead. Past trips and friends' trips are relative to the first launch, so
+/// there is always travel history and a friend traveling now. Every record is flagged `isSample`;
+/// flight numbers and schedules are illustrative, not verified live information.
 enum SampleDataSeeder {
     static let datasetVersion = 1
     static let defaultsKey = "atlas.sampleDataVersion"
+    /// Wednesday, May 19, 2027: after Swift Student Challenge judging. Change this one line to move
+    /// both upcoming trips; keep it a Wednesday so the weekdays in the docs stay right.
+    static let japanStart = DayKey(year: 2027, month: 5, day: 19)
+
+    /// The fixed start date. Once that has passed, the same plans about a year later (52 weeks, so
+    /// the weekdays match), because a sample trip that already began couldn't show what's ahead.
+    static func upcomingJapanStart(today: DayKey) -> DayKey {
+        var start = japanStart
+        while start <= today { start = start.adding(days: 364) }
+        return start
+    }
 
     @discardableResult
     static func seedIfNeeded(context: ModelContext, today: DayKey = .today(), defaults: UserDefaults = .standard) -> Bool {
@@ -47,40 +59,33 @@ enum SampleDataSeeder {
         seedFriends(b, today: today)
     }
 
-    // MARK: Japan — current trip (Day 4 of 10)
+    // MARK: Japan — the next trip, on fixed dates
 
     private static func seedJapan(_ b: Builder, today: DayKey) {
-        let s = today.adding(days: -3)
+        let s = upcomingJapanStart(today: today)
         let d = { (n: Int) in s.adding(days: n) }
         let trip = b.trip("Japan Discovery", start: s, end: d(9), key: "japan",
                           destinations: ["city-tokyo", "city-kyoto", "city-osaka"])
 
         let outbound = b.journey(trip, .flight, "apt-IAH", "apt-NRT", day: d(0), dep: (10, 50), arr: (1, 14, 25),
-                                 op: "United", number: "UA 7", status: .completed)
+                                 op: "United", number: "UA 7", status: .booked)
         outbound.aircraft = "Boeing 787-10"; outbound.cabin = "Premium Economy"; outbound.seat = "21A"
-        outbound.departureTerminal = "E"; outbound.departureGate = "E11"; outbound.arrivalTerminal = "1"
+        outbound.departureTerminal = "E"; outbound.arrivalTerminal = "1"
         outbound.bookingReference = "K7Q2LM"
-        b.memory(trip, journey: outbound, "Over the Pacific", "Followed the sunrise across the dateline. Lost a Tuesday, gained a view of Alaska's coastline.", day: d(0), art: ["pacific-clouds"])
 
-        let tokyoStay = b.stay(trip, "stay-park-hyatt-tokyo", in: d(1), out: d(4), inTime: (17, 0), outTime: (10, 0), status: .completed)
+        let tokyoStay = b.stay(trip, "stay-park-hyatt-tokyo", in: d(1), out: d(4), inTime: (17, 0), outTime: (10, 0), status: .booked)
         tokyoStay.roomDetails = "Park Deluxe King, 47th floor"; tokyoStay.confirmationCode = "PH-58821"
         tokyoStay.price = 312_000; tokyoStay.currencyCode = "JPY"
 
-        b.dine(trip, "dine-omoide-yokocho", day: d(1), time: (19, 30), status: .visited, rating: 4, dishes: ["Negima yakitori", "Tsukune"])
-        let sensoji = b.visit(trip, "poi-sensoji", day: d(2), time: (9, 0), status: .visited)
-        b.memory(trip, visit: sensoji, "Morning incense at Senso-ji", "Arrived before the crowds. Drew an omikuji: 'great blessing'. Tied it to the rack anyway, for luck.", day: d(2), art: ["temple-smoke"], favorite: true)
-        b.visit(trip, "poi-tokyo-skytree", day: d(2), time: (11, 30), status: .visited)
-        b.dine(trip, "dine-ichiran-shibuya", day: d(2), time: (13, 0), status: .visited, rating: 4, dishes: ["Tonkotsu ramen, extra firm noodles"])
-        b.visit(trip, "poi-teamlab-planets", day: d(2), time: (15, 30), status: .visited)
-        let gonpachi = b.dine(trip, "dine-gonpachi", day: d(2), time: (19, 0), status: .visited, party: 2, reference: "GP-2219",
-                              price: 3, rating: 5, dishes: ["Soba with duck", "Yakitori moriawase", "Black sesame ice cream"],
-                              notes: "Ask for the upstairs counter seats.", favorite: true)
-        b.memory(trip, dining: gonpachi, "Dinner under the lanterns", "The whole room glowed amber. Hand-cut soba, a long conversation, and the best duck broth of the trip.", day: d(2), art: ["lantern-alley"], favorite: true)
+        b.dine(trip, "dine-omoide-yokocho", day: d(1), time: (19, 30))
+        b.visit(trip, "poi-sensoji", day: d(2), time: (9, 0))
+        b.visit(trip, "poi-tokyo-skytree", day: d(2), time: (11, 30))
+        b.dine(trip, "dine-ichiran-shibuya", day: d(2), time: (13, 0))
+        b.visit(trip, "poi-teamlab-planets", day: d(2), time: (15, 30))
+        b.dine(trip, "dine-gonpachi", day: d(2), time: (19, 0), party: 2, reference: "GP-2219", price: 3, notes: "Ask for the upstairs counter seats.")
 
-        let sushi = b.dine(trip, "dine-sushi-dai", day: d(3), time: (7, 0), status: .visited, party: 2, price: 3, rating: 5,
-                           dishes: ["Omakase set", "Otoro", "Uni"], notes: "Queue opens early; arrive by 5:30.")
-        b.memory(trip, dining: sushi, "Sushi at dawn", "Two hours in line at Toyosu, eleven pieces in twenty minutes. The chef laughed when the uni made us both go quiet.", day: d(3), art: ["sushi-counter"], favorite: true)
-        b.visit(trip, "poi-tsukiji-outer", day: d(3), time: (9, 30), status: .visited)
+        b.dine(trip, "dine-sushi-dai", day: d(3), time: (7, 0), party: 2, price: 3, notes: "Queue opens early; arrive by 5:30.")
+        b.visit(trip, "poi-tsukiji-outer", day: d(3), time: (9, 30))
         b.visit(trip, "poi-shinjuku-gyoen", day: d(3), time: (13, 0))
         b.visit(trip, "poi-shibuya-crossing", day: d(3), time: (16, 30))
         b.dine(trip, "dine-afuri-ebisu", day: d(3), time: (19, 30), party: 2, price: 1)
@@ -118,10 +123,10 @@ enum SampleDataSeeder {
         b.journey(trip, .flight, "apt-HND", "apt-IAH", day: d(9), dep: (18, 50), arr: (0, 16, 40), op: "ANA", number: "NH 114", status: .booked)
     }
 
-    // MARK: New York — upcoming
+    // MARK: New York — upcoming, four weeks after Japan
 
     private static func seedNewYork(_ b: Builder, today: DayKey) {
-        let s = today.adding(days: 24)
+        let s = upcomingJapanStart(today: today).adding(days: 29)
         let d = { (n: Int) in s.adding(days: n) }
         let trip = b.trip("New York Long Weekend", start: s, end: d(4), key: "newyork", destinations: ["city-newyork"])
         let f = b.journey(trip, .flight, "apt-IAH", "apt-LGA", day: d(0), dep: (8, 15), arr: (0, 12, 40), op: "United", number: "UA 1985", status: .booked)
@@ -210,9 +215,12 @@ enum SampleDataSeeder {
                           destinations: ["city-london", "city-paris"])
         let f = b.journey(trip, .flight, "apt-IAH", "apt-LHR", day: d(0), dep: (17, 35), arr: (1, 8, 45), op: "British Airways", number: "BA 194", status: .completed)
         f.aircraft = "Boeing 787-9"; f.cabin = "Business"; f.seat = "7A"
+        b.memory(trip, journey: f, "Sunrise over the Atlantic", "Woke up somewhere past Greenland with the whole wing lit orange. Breakfast could wait.", day: d(1), art: ["wing-sunrise"])
         b.stay(trip, "stay-kimpton-fitzroy", in: d(1), out: d(4), status: .completed)
         b.visit(trip, "poi-british-museum", day: d(1), time: (15, 0), status: .visited)
-        b.dine(trip, "dine-dishoom-shoreditch", day: d(1), time: (20, 0), status: .visited, rating: 5, dishes: ["Black daal", "Bacon naan roll"], favorite: true)
+        let dishoom = b.dine(trip, "dine-dishoom-shoreditch", day: d(1), time: (20, 0), status: .visited, party: 2, price: 2, rating: 5,
+                             dishes: ["Black daal", "Bacon naan roll"], notes: "Go early; the queue doubles after eight.", favorite: true)
+        b.memory(trip, dining: dishoom, "Dinner under the lamps", "The whole room glowed amber. One pot of black daal, two spoons, and a conversation that outlasted the kitchen.", day: d(1), art: ["lantern-alley"], favorite: true)
         b.dine(trip, "dine-st-john", day: d(2), time: (19, 30), status: .visited, party: 4, price: 3, rating: 4, dishes: ["Roast bone marrow"])
         b.visit(trip, "poi-tate-modern", day: d(3), time: (17, 0), status: .visited)
         b.dine(trip, "dine-monmouth-borough", day: d(3), time: (8, 30), status: .visited, rating: 4)
