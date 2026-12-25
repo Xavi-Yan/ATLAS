@@ -14,6 +14,7 @@ enum TripScreenMode {
 
 enum EditorRequest: Identifiable {
     case add(AddKind)
+    case addStay(PlanWarning.Nights)
     case edit(ItineraryRef)
     case editTrip
     case share
@@ -22,6 +23,7 @@ enum EditorRequest: Identifiable {
     var id: String {
         switch self {
         case .add(let k): "add-\(k.rawValue)"
+        case .addStay(let n): "addStay-\(n.checkIn)"
         case .edit(let r): "edit-\(r)"
         case .editTrip: "editTrip"
         case .share: "share"
@@ -47,11 +49,15 @@ struct TripOverviewScreen: View {
     @State private var selection: MapTarget?
     @State private var detailRef: ItineraryRef?
     @State private var editor: EditorRequest?
+    @State private var staffJourney: Journey?
     @State private var memoryToShow: Memory?
     @State private var pendingDelete: ItineraryRef?
     @State private var confirmTripDelete = false
     @State private var confirmMarkDone = false
     @State private var showingPicker = false
+    @State private var showingCheck = false
+    /// What to do once the Check My Plan sheet has closed.
+    @State private var afterCheck: (() -> Void)?
     @State private var selectionFeedback = 0
 
     /// `initialItem` opens the trip with that item's details already showing.
@@ -100,6 +106,19 @@ struct TripOverviewScreen: View {
         .sheet(isPresented: $showingPicker) {
             TripPickerView()
         }
+        .sheet(isPresented: $showingCheck, onDismiss: {
+            afterCheck?()
+            afterCheck = nil
+        }) {
+            PlanCheckView(trip: trip) { ref in
+                afterCheck = { open(ref) }
+                showingCheck = false
+            } onAddStay: { nights in
+                afterCheck = { editor = .addStay(nights) }
+                showingCheck = false
+            }
+        }
+        .fullScreenCover(item: $staffJourney) { StaffCardView(journey: $0) }
         .confirmationDialog("Delete this item?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let ref = pendingDelete { delete(ref) } }
         } message: {
@@ -143,9 +162,13 @@ struct TripOverviewScreen: View {
                     permissions: permissions,
                     bottomInset: bottomInset,
                     duePlans: mode.isReadOnly ? 0 : duePlanCount,
+                    staffRefs: mode.isReadOnly ? [] : Set(trip.journeys.filter { $0.canShowToStaff(today: app.today) }.map { .journey($0.id) }),
+                    warnings: mode.isReadOnly ? [] : trip.planWarnings(today: app.today).filter { !trip.hiddenWarnings.contains($0.id) },
+                    onReviewWarnings: { showingCheck = true },
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
                     activeTripCount: { if case .home(let s) = mode { return s.activeTrips.count } else { return 0 } }(),
                     onSelect: open,
+                    onShowStaff: { ref in staffJourney = trip.journeys.first { .journey($0.id) == ref } },
                     onAdd: { editor = .add($0) },
                     onPicker: { showingPicker = true },
                     onCity: focusCity,
@@ -167,6 +190,9 @@ struct TripOverviewScreen: View {
             }
         } else {
             Button("Edit Trip", systemImage: "pencil") { editor = .editTrip }
+            if trip.isCheckable(today: app.today) {
+                Button("Check My Plan", systemImage: "checkmark.circle") { showingCheck = true }
+            }
             Button("Add Memory", systemImage: "photo.on.rectangle") { editor = .memory(.trip) }
             Button("Share with Friends", systemImage: "person.2") { editor = .share }
             Divider()

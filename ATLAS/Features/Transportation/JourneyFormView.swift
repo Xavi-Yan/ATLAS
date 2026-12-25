@@ -40,6 +40,10 @@ struct JourneyFormView: View {
     @State private var actualDeparture: Date
     @State private var actualArrival: Date
     @State private var addedCount = 0
+    /// The journey's identity before it is saved, so the plan can be checked with it.
+    @State private var draftID: UUID
+    @State private var hidden: Set<String> = []
+    @Environment(AppState.self) private var app
 
     init(trip: Trip, mode: TravelMode, existing: Journey?, session: AddSession, onSaved: @escaping (ItineraryRef?) -> Void) {
         self.trip = trip
@@ -52,6 +56,7 @@ struct JourneyFormView: View {
         let tz = j?.departureTimeZone ?? .current
         let day = j?.departureDay ?? session.lastDay ?? trip.startDay
         let defaultDeparture = j?.departureTime ?? day.date(hour: 9, minute: 0, in: tz)
+        _draftID = State(initialValue: j?.id ?? UUID())
         _mode = State(initialValue: j?.mode ?? mode)
         _origin = State(initialValue: originChoice ?? (mode == .drive ? session.lastCity.map { PlaceChoice(entry: $0) } : nil))
         _destination = State(initialValue: destinationChoice)
@@ -91,6 +96,20 @@ struct JourneyFormView: View {
         return nil
     }
 
+    /// What saving this journey would do to the rest of the trip.
+    private var warnings: [PlanWarning] {
+        guard let origin, let destination, validationMessage == nil, status != .cancelled, trip.isCheckable(today: app.today) else { return [] }
+        let departDay = DayKey(departure, timeZone: originTZ)
+        let name = [operatorName, serviceNumber].map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
+        let draft = PlannedTrip.Leg(id: draftID, title: name.isEmpty ? "This \(mode.title.lowercased())" : name, mode: mode,
+                                    origin: .init(origin.entry), destination: .init(destination.entry), departDay: departDay,
+                                    arriveDay: hasArrival ? DayKey(arrival, timeZone: destinationTZ) : departDay,
+                                    departure: hasDepartureTime ? departure : nil, arrival: hasArrival ? arrival : nil,
+                                    departureTimeZone: originTZ, arrivalTimeZone: destinationTZ)
+        return PlanCheck.warnings(for: draft.ref, in: trip.plannedTrip.with(draft), today: app.today)
+            .filter { !hidden.contains($0.id) && !trip.hiddenWarnings.contains($0.id) }
+    }
+
     var body: some View {
         Form {
             if existing == nil {
@@ -122,6 +141,10 @@ struct JourneyFormView: View {
                                    value: Format.distance(km: Geo.distanceKm(o, d)))
                         .font(.subheadline)
                 }
+            }
+
+            PlanWarningSections(warnings: warnings, current: .journey(draftID)) { warning in
+                withAnimation { _ = hidden.insert(warning.id) }
             }
 
             Section {
@@ -230,8 +253,8 @@ struct JourneyFormView: View {
     }
 
     private var scheduleFooter: String {
-        var parts = ["Departure times use \(origin?.entry.city ?? "the origin")'s local time (\(Format.zoneAbbreviation(originTZ)))."]
-        if hasArrival { parts.append("Arrival uses \(destination?.entry.city ?? "the destination")'s local time (\(Format.zoneAbbreviation(destinationTZ))).") }
+        var parts = ["Departure times use \(origin?.entry.city ?? "the origin")'s local time (\(Format.zoneAbbreviation(originTZ, at: departure)))."]
+        if hasArrival { parts.append("Arrival uses \(destination?.entry.city ?? "the destination")'s local time (\(Format.zoneAbbreviation(destinationTZ, at: arrival))).") }
         return parts.joined(separator: " ")
     }
 
@@ -303,6 +326,7 @@ struct JourneyFormView: View {
             if existing.origin?.id != o.id || existing.destination?.id != d.id { existing.storedRoute = [] }
         } else {
             journey = Journey(mode: mode, origin: o, destination: d, departureDay: DayKey(departure, timeZone: originTZ))
+            journey.id = draftID
             context.insert(journey)
             journey.trip = trip
         }
@@ -334,6 +358,7 @@ struct JourneyFormView: View {
         journey.notes = notes
         journey.waypoints = mode == .drive ? waypoints : []
         journey.refreshDistance()
+        if !hidden.isEmpty { trip.hiddenWarnings.formUnion(hidden) }
         trip.touch()
         try? context.save()
 
@@ -351,13 +376,14 @@ struct JourneyFormView: View {
             departureTerminal = ""; departureGate = ""; arrivalTerminal = ""; arrivalGate = ""
             platform = ""; carriage = ""; vessel = ""; bookingReference = ""; notes = ""; waypoints = []
             hasActualTimes = false
+            draftID = UUID()
         } else {
             dismiss()
         }
     }
 }
 
-enum TimeMath {
+nonisolated enum TimeMath {
     /// Keeps the same wall-clock time when the relevant time zone changes.
     static func rezone(_ date: Date, from: TimeZone, to: TimeZone) -> Date {
         guard from != to else { return date }

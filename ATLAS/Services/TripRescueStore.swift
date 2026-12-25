@@ -65,8 +65,10 @@ extension Trip {
         }
         let activeStays = stays.filter { $0.bookingStatus != .cancelled }
         for s in activeStays where s.bookingStatus != .completed {
-            stops.append(make(.stay(s.id), .checkIn, s.place, name: s.name, symbol: s.category.symbol,
-                              day: s.checkInDay, time: s.checkInTime, tz: s.timeZone, reserved: true))
+            var stop = make(.stay(s.id), .checkIn, s.place, name: s.name, symbol: s.category.symbol,
+                            day: s.checkInDay, time: s.checkInTime, tz: s.timeZone, reserved: true)
+            stop.arrivalRule = s.arrivalRule
+            stops.append(stop)
         }
         for j in journeys where j.status == .planned || j.status == .booked {
             stops.append(make(.journey(j.id), .departure, j.origin, name: j.title, symbol: j.mode.symbol,

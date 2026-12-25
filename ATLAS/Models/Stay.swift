@@ -20,6 +20,9 @@ final class Stay {
     var price: Double?
     var currencyCode: String = ""
     var notes: String = ""
+    /// The hotel's rule about arriving late. Optional, so trips saved by earlier versions still open.
+    var lateArrivalMinutes: Int?
+    var lateArrivalLine: String?
     var createdAt: Date = Date()
 
     @Relationship(deleteRule: .cascade, inverse: \Memory.stay) var memories: [Memory] = []
@@ -53,6 +56,14 @@ extension Stay {
     var checkOutDay: DayKey {
         get { DayKey(checkOutDayKey) ?? checkInDay.adding(days: 1) }
         set { checkOutDayKey = newValue.string }
+    }
+
+    var arrivalRule: ArrivalRule? {
+        get { lateArrivalMinutes.map { ArrivalRule(minutes: $0, line: lateArrivalLine ?? "") } }
+        set {
+            lateArrivalMinutes = newValue?.minutes
+            lateArrivalLine = newValue?.line
+        }
     }
 
     var nights: Int { max(0, checkInDay.days(to: checkOutDay)) }

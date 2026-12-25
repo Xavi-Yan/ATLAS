@@ -9,11 +9,13 @@ What Apple's Swift Student Challenge pages said when this was written (December 
 - **Offline.** Judging happens offline, and every resource must be inside the ZIP. ATLAS already uses no network APIs at all.
 - **No sign-in.** The app must work immediately. ATLAS seeds sample data on first launch, so a judge lands on the Japan trip. Its dates are fixed at May 19–28, 2027, so it is still ahead for every judge. Apple hasn't published a results date for 2027; if judging looks likely to run past mid-May, move `japanStart` in `SampleDataSeeder.swift`.
 - **Three minutes.** The experience should be understandable in about three minutes. A suggested demo path:
-  1. On the **Trip** tab, tap **Transport**, open the Tokyo → Kyoto train (May 23) and tap **Plans Changed**.
-  2. Say "My train gets in three hours late. Keep dinner." Preview both days on the map, then apply and undo.
-  3. Open **Footprints** for the world map and statistics of past trips.
-  4. Tap the trip name on **Trip**, choose **London & Paris**, and open Dishoom to see its memory and illustration.
-  5. Open **Friends** to see privacy-first sharing.
+  1. On the **Trip** tab, tap **Transport**, then the card button on the Tokyo → Kyoto train (May 23): **Show This to Staff**, in Japanese and English.
+  2. Close the card, open the same train and tap **Plans Changed**.
+  3. Say "My train gets in three hours late. Keep dinner." Preview both days on the map, then apply and undo.
+  4. Back on **Trip**, tap **1 thing to check**: Osaka has no hotel. Tap **Add Stay**, **Paste Confirmation**, **Try a Sample**, **Read Message**, **Use These**. The booking starts a day late, so tap **Change check-in to May 25** and save.
+  5. Open **Footprints** for the world map and statistics of past trips.
+  6. Tap the trip name on **Trip**, choose **London & Paris**, and open Dishoom to see its memory and illustration.
+  7. Open **Friends** to see privacy-first sharing.
 - **English only.** All UI and docs are in English.
 
 ### Building the submission (done)
@@ -38,10 +40,20 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 
 - Open the ZIP in the **Swift Playground app on iPad or Mac**. It has only been built and run through Xcode. The package uses `swift-tools-version: 6.2` (needed for `.defaultIsolation`), so it requires a Swift Playground version with a Swift 6.2 or later toolchain.
 - Run it once with Wi-Fi off on a physical device.
-- Try **Plans Changed** on a real iPhone or iPad with Apple Intelligence on. The simulator reports that the model isn't ready.
+- Have a **fluent Japanese speaker check** `staff_phrases.json`, then put their name in `checkedBy`. The wording is a draft.
+- Try **Plans Changed** and **Paste Confirmation** on a real iPhone or iPad with Apple Intelligence on. Both work with the real model in the iPhone 17 simulator.
+- Paste a few **real hotel confirmations**. Every message tested so far was made up.
+- Time the demo path. With step 4 it may be longer than three minutes; step 6 or 7 can go.
 
 ## Next features
 
+- **Check My Plan**
+  - Read flight and train tickets, not only hotel bookings.
+  - Suggest times for flexible plans around fixed bookings.
+- **Show This to Staff**
+  - More languages, French and Korean first, each checked by a fluent speaker.
+  - Read the card aloud with a built-in voice.
+  - Type your own request; Apple Intelligence picks the closest checked phrase and never writes one.
 - **Map**
   - Street maps for more cities, or a download-a-city option, so trips people add themselves get streets too.
   - Optional MapKit mode for street-level detail when online, with the offline map kept as the default and fallback.

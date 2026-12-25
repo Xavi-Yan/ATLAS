@@ -14,7 +14,10 @@ struct JourneyDetailView: View {
                         destinationCode: code(journey.destination), destinationName: journey.destination?.name ?? "Destination",
                         symbol: journey.mode.symbol, color: journey.mode.color)
             if !memories.isReadOnly, let trip = journey.trip {
-                PlansChangedSection(journey: journey, trip: trip)
+                VStack(spacing: 10) {
+                    PlansChangedSection(journey: journey, trip: trip)
+                    StaffCardButton(journey: journey)
+                }
             }
             schedule
             routeMap

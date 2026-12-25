@@ -56,6 +56,19 @@
 - **Honest labels.** Text written by the model says so. Suggestions mention what ATLAS doesn't know, such as opening hours.
 - **No accidental apply.** "Apply to Trip" ignores taps for the first moment, because it appears where "See New Plan" was. Undo stays on the journey.
 
+### Check My Plan
+
+- **Show both sides.** A warning puts the two entries next to each other, so the traveler can see the problem and not just read about it.
+- **Where the decision is made.** In a form, the warning sits directly above the dates, and disappears the moment they fit.
+- **A suggestion, not an error.** Orange, never red. "This Is Fine" is always there, and saving is never blocked.
+- **Paste Confirmation shows its sources.** Every detail has the line it came from under it and its own switch.
+
+### Show This to Staff
+
+- **Made to be read by someone else.** Black on white even in dark mode, the request largest, the local language first with English under it. The screen stays awake.
+- **One tap.** The button sits beside the itinerary row, not inside it, so the row still opens the journey. The last request used comes back next time.
+- **Text never breaks inside a word.** It shrinks to fit the longest word or phrase, then the card's height, and scrolls only when nothing fits.
+
 ## Accessibility
 
 - Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.

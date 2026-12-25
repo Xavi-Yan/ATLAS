@@ -1,6 +1,6 @@
 import Foundation
 
-enum Format {
+nonisolated enum Format {
     /// "10:50 AM" in the event's own time zone.
     static func time(_ date: Date, in timeZone: TimeZone) -> String {
         var style = Date.FormatStyle.dateTime.hour().minute()

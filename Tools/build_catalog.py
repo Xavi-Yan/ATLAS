@@ -487,6 +487,18 @@ RESTAURANTS = [
     ('foodhallen', 'Foodhallen', 'amsterdam', 52.3667, 4.8691, 'foodHall', 'Food Hall'),
 ]
 
+# Names as station and airport staff read them, for the "Show This to Staff" card.
+LOCAL_NAMES = {
+    'city-tokyo': '東京', 'city-kyoto': '京都', 'city-osaka': '大阪', 'city-nara': '奈良', 'city-hiroshima': '広島',
+    'city-sapporo': '札幌', 'city-fukuoka': '福岡', 'city-nagoya': '名古屋', 'city-hakone': '箱根', 'city-yokohama': '横浜',
+    'apt-NRT': '成田国際空港', 'apt-HND': '羽田空港', 'apt-KIX': '関西国際空港', 'apt-ITM': '伊丹空港',
+    'apt-FUK': '福岡空港', 'apt-CTS': '新千歳空港',
+    'stn-tokyo-station': '東京駅', 'stn-shinagawa-station': '品川駅', 'stn-shin-yokohama-station': '新横浜駅',
+    'stn-nagoya-station': '名古屋駅', 'stn-kyoto-station': '京都駅', 'stn-shin-osaka-station': '新大阪駅',
+    'stn-osaka-station': '大阪駅', 'stn-nara-station': '奈良駅', 'stn-hiroshima-station': '広島駅',
+    'bus-busta-shinjuku': 'バスタ新宿', 'bus-kyoto-bus-terminal': '京都駅バスターミナル', 'bus-kawaguchiko-station': '河口湖駅',
+}
+
 
 def main(out):
     cities = {c[0]: c for c in CITIES}
@@ -497,6 +509,7 @@ def main(out):
         e = {'id': eid, 'kind': kind, 'name': name, 'city': c[1], 'countryCode': c[2],
              'country': COUNTRIES[c[2]], 'lat': lat, 'lon': lon, 'tz': c[5]}
         e.update({k: v for k, v in extra.items() if v})
+        if eid in LOCAL_NAMES: e['localName'] = LOCAL_NAMES[eid]
         entries.append(e)
 
     for slug, name, cc, lat, lon, tz in CITIES:
@@ -518,6 +531,7 @@ def main(out):
 
     ids = [e['id'] for e in entries]
     assert len(ids) == len(set(ids)), 'duplicate catalog ids'
+    assert set(LOCAL_NAMES) <= set(ids), 'local name for an unknown place'
     doc = {'version': 1, 'notice': 'ATLAS sample catalog. Coordinates are approximate; not live data.',
            'entries': entries}
     with open(out, 'w', encoding='utf-8') as f:

@@ -39,7 +39,7 @@ struct OptionalTimeRow: View {
     }
 }
 
-extension TimeMath {
+nonisolated extension TimeMath {
     /// A reference date holding a wall-clock time in `timeZone` (for time-only pickers).
     static func clock(_ hour: Int, _ minute: Int, in timeZone: TimeZone) -> Date {
         DayKey.today(in: timeZone).date(hour: hour, minute: minute, in: timeZone)

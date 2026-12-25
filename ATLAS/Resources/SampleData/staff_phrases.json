@@ -1,0 +1,160 @@
+{
+ "notice": "Phrases for the Show This to Staff card. Written in advance: nothing is translated while the app runs. Keys inside a text: 'default', a travel mode, or 'arriving'. '|' marks where a line may break; it is never shown.",
+ "languages": [
+  {
+   "code": "en",
+   "name": "English",
+   "countries": [
+    "US",
+    "GB",
+    "IE",
+    "CA",
+    "AU",
+    "NZ"
+   ],
+   "checkedBy": "",
+   "services": {},
+   "numbered": "{name} {number}"
+  },
+  {
+   "code": "ja",
+   "name": "Japanese",
+   "countries": [
+    "JP"
+   ],
+   "checkedBy": "",
+   "numbered": "{name}{number}号",
+   "services": {
+    "Nozomi": "のぞみ",
+    "Hikari": "ひかり",
+    "Kodama": "こだま",
+    "Mizuho": "みずほ",
+    "Sakura": "さくら",
+    "Hayabusa": "はやぶさ",
+    "Haruka": "はるか",
+    "Narita Express": "成田エクスプレス",
+    "Special Rapid": "新快速"
+   }
+  }
+ ],
+ "requests": [
+  {
+   "id": "elevator",
+   "symbol": "arrow.up.arrow.down.square",
+   "text": {
+    "en": {
+     "default": "Could you point me to the elevator?"
+    },
+    "ja": {
+     "default": "エレベーターの|場所を|教えて|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "stepFree",
+   "symbol": "stairs",
+   "text": {
+    "en": {
+     "default": "I can't use stairs. Is there a step-free way?"
+    },
+    "ja": {
+     "default": "階段を|使えません。|階段を使わずに|行ける道は|ありますか。"
+    }
+   }
+  },
+  {
+   "id": "wheelchair",
+   "symbol": "figure.roll",
+   "text": {
+    "en": {
+     "default": "I use a wheelchair. Could you help me board?",
+     "arriving": "I use a wheelchair. Could you help me to the exit?"
+    },
+    "ja": {
+     "default": "車いすを|使っています。|乗るのを|手伝って|いただけますか。",
+     "arriving": "車いすを|使っています。|出口まで|案内して|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "platform",
+   "symbol": "signpost.right",
+   "text": {
+    "en": {
+     "default": "Which platform does this leave from?",
+     "flight": "Which gate does this leave from?",
+     "bus": "Which stop does this leave from?",
+     "ferry": "Which pier does this leave from?"
+    },
+    "ja": {
+     "default": "この列車は|何番ホームから|出ますか。",
+     "flight": "この便の|搭乗口は|どこですか。",
+     "bus": "このバスの|乗り場は|どこですか。",
+     "ferry": "この船の|乗り場は|どこですか。"
+    }
+   },
+   "side": "departing"
+  },
+  {
+   "id": "exit",
+   "symbol": "rectangle.portrait.and.arrow.right",
+   "text": {
+    "en": {
+     "default": "Could you point me to the exit?"
+    },
+    "ja": {
+     "default": "出口の|場所を|教えて|いただけますか。"
+    }
+   },
+   "side": "arriving"
+  },
+  {
+   "id": "lost",
+   "symbol": "questionmark.circle",
+   "text": {
+    "en": {
+     "default": "I think I'm in the wrong place. Could you help me?"
+    },
+    "ja": {
+     "default": "間違った場所に|いるようです。|助けて|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "restroom",
+   "symbol": "toilet",
+   "text": {
+    "en": {
+     "default": "Where is the accessible restroom?"
+    },
+    "ja": {
+     "default": "バリアフリー|トイレは|どこですか。"
+    }
+   }
+  },
+  {
+   "id": "writing",
+   "symbol": "ear.trianglebadge.exclamationmark",
+   "text": {
+    "en": {
+     "default": "I'm hard of hearing. Could you write it down?"
+    },
+    "ja": {
+     "default": "耳が|聞こえにくい|です。|紙に書いて|いただけますか。"
+    }
+   }
+  },
+  {
+   "id": "luggage",
+   "symbol": "suitcase",
+   "text": {
+    "en": {
+     "default": "Where can I store my luggage?"
+    },
+    "ja": {
+     "default": "荷物を|預けられる|場所は|どこですか。"
+    }
+   }
+  }
+ ]
+}

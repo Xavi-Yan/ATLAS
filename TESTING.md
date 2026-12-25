@@ -8,12 +8,14 @@ Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds
 xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-### Latest result (2026-12-21, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
+### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 92 tests in 12 suites passed. (3 skipped: Apple Intelligence isn't ready in the simulator.)
+✔ Test run with 146 tests in 16 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
+
+The 5 skipped tests were run separately on the iPhone 17 simulator, where Apple Intelligence was ready: all 5 passed with the real model.
 
 ### Coverage by requirement
 
@@ -29,6 +31,27 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 | Shared panel | **Map panel** (9): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+### Show This to Staff
+
+`StaffCardTests` (13): every request exists in every language, mode and end of the journey; every Japanese station and airport has its local name; the Kyoto card word for word; arriving, reported delays, other countries, missing and renamed details; seat, booking reference and notes never appear; when the button is offered.
+
+Checked by hand in the iPhone 17 simulator (2026-12-25): open the card from the row and the journey page, switch ends, change the request, long airport names, dark mode, and the largest text size. The Japanese wording was compared with Apple's offline translation back into English, which catches big mistakes only. **A fluent speaker has not checked it.**
+
+At the largest text sizes the Trip page itself is cramped: names are cut off and the header icons touch. The card is not affected.
+
+### Check My Plan and Paste Confirmation
+
+`PlanCheckTests` covers every check with a planted mistake and with a similar plan that is fine (overnight flights, day trips, two rooms in one hotel, different airports days apart), the fixes, hiding a warning, and every sample trip: Japan has exactly one thing to check, the others none.
+
+`BookingReaderTests` covers date and time formats, dates with two readings, missing years, disagreements in a message, and the whole flow with scripted answers. `BookingReaderLiveTests` asks the real model and runs only where Apple Intelligence is ready. [ARCHITECTURE.md](ARCHITECTURE.md) has the results for 48 messages. All of them were made up.
+
+Checked by hand in the iPhone 17 simulator (2026-12-25), where Apple Intelligence was ready:
+
+- With the real model: the sample booking up to the review screen, a bus ticket declined, and "My train gets in five hours late. Keep dinner." up to the preview, with the ryokan's late-arrival notice.
+- With prepared answers: the sample booking to the end (warning, one-tap fix, save, warning gone).
+- With planted mistakes: three warnings in the list, hide one, open an entry from its tile, the warning in the flight form, dark mode, and the list at a large accessibility text size.
+- Existing data: a store created by the previous version opened in this one with all 10 trips, 23 stays and 39 journeys.
 
 ### Trip Rescue
 
@@ -79,7 +102,8 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 
 ### Not verified
 
-- Trip Rescue with Apple Intelligence on a real iPhone or iPad.
+- Trip Rescue and Paste Confirmation with Apple Intelligence on a real iPhone or iPad.
+- Paste Confirmation with real hotel messages, and pasting with the system Paste button.
 - **VoiceOver.** Not run end-to-end. Labels and traits were audited in code only.
 - **Large Dynamic Type sizes, iPad layout and landscape.**
 - **PhotosPicker import.** Not exercised; it needs photos in the simulator library.

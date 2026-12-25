@@ -96,6 +96,7 @@ enum SampleDataSeeder {
         shinkansen.platform = "16"; shinkansen.carriage = "7"; shinkansen.seat = "12E"
         let ryokan = b.stay(trip, "stay-hiiragiya", in: d(4), out: d(6), inTime: (15, 0), outTime: (10, 0))
         ryokan.roomDetails = "Garden-view tatami room"; ryokan.confirmationCode = "HRG-0412"
+        ryokan.arrivalRule = ArrivalRule(minutes: 18 * 60, line: "Please tell us in advance if you will arrive after 6:00 PM.")
         b.visit(trip, "poi-kiyomizudera", day: d(4), time: (16, 0))
         b.dine(trip, "dine-kikunoi", day: d(4), time: (19, 0), party: 2, reference: "KKN-88412", price: 4)
 
@@ -108,7 +109,7 @@ enum SampleDataSeeder {
 
         b.journey(trip, .train, "stn-kyoto-station", "stn-osaka-station", day: d(6), dep: (11, 30), arr: (0, 12, 0),
                   op: "JR West", number: "Special Rapid", status: .planned, extra: [(34.85, 135.62), (34.77, 135.54)])
-        b.stay(trip, "stay-conrad-osaka", in: d(6), out: d(9), inTime: (15, 0), outTime: (10, 0))
+        // The Osaka nights have no stay on purpose: it is what Check My Plan finds first.
         b.visit(trip, "poi-osaka-castle", day: d(6), time: (13, 0))
         b.visit(trip, "poi-dotonbori", day: d(6), time: (18, 0))
         b.dine(trip, "dine-mizuno", day: d(6), time: (19, 30), party: 2, price: 2)
@@ -243,7 +244,7 @@ enum SampleDataSeeder {
         let d = { (n: Int) in s.adding(days: n) }
         let trip = b.trip("Greek Islands", start: s, end: d(9), key: "greece", destinations: ["city-athens", "city-santorini", "city-naxos"])
         b.journey(trip, .flight, "apt-IAH", "apt-FRA", day: d(0), dep: (16, 0), arr: (1, 8, 40), op: "Lufthansa", number: "LH 441", status: .completed)
-        b.journey(trip, .flight, "apt-FRA", "apt-ATH", day: d(1), dep: (10, 30), arr: (1, 14, 10), op: "Lufthansa", number: "LH 1284", status: .completed)
+        b.journey(trip, .flight, "apt-FRA", "apt-ATH", day: d(1), dep: (10, 30), arr: (0, 14, 10), op: "Lufthansa", number: "LH 1284", status: .completed)
         b.stay(trip, "stay-grande-bretagne", in: d(1), out: d(3), status: .completed)
         b.visit(trip, "poi-acropolis", day: d(2), time: (8, 0), status: .visited)
         b.visit(trip, "poi-acropolis-museum", day: d(2), time: (11, 0), status: .visited)
