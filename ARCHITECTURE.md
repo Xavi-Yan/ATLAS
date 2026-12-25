@@ -149,6 +149,17 @@ Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen ma
 
 Matching is diacritic- and width-insensitive. A future MapKit or provider-backed search can implement the same protocol.
 
+### Show This to Staff (`StaffCard`, `StaffPhrasebook`, `StaffCardView`)
+
+A large-print card for station, airport and pier staff, made from a saved `Journey`.
+
+- **Bundled phrases.** `staff_phrases.json` holds every request in English and Japanese, with versions for flights, buses, ferries and arriving. `|` marks where a line may break, because Japanese has no spaces.
+- **No machine translation.** In a test of 8 requests with the on-device model, "I use a wheelchair. Could you help me board?" was refused by the safety filter, "write that down" came back as "finish writing", and "I'm on the wrong platform" lost the platform. Apple's Translation framework needs language packs that an offline device may not have.
+- **Local names** come from `localName` in the place catalog, found by `Place.catalogID`, so saved trips need no migration. A station the traveler renamed or typed shows exactly what they typed.
+- **Language** follows the country of the station shown. Without bundled phrases the card is in English and says so.
+- **Adding a language**: add an entry to `languages`, a text for every request, and local names in `Tools/build_catalog.py`. The tests fail if a phrase is missing.
+- **Private details** (seat, booking reference, notes) are not part of `StaffCard` at all.
+
 ## App lifecycle
 
 `ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.

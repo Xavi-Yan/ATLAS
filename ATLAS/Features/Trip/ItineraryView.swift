@@ -64,9 +64,12 @@ struct ItinerarySheetRoot: View {
     let permissions: SharingPermissions?
     let bottomInset: CGFloat
     let duePlans: Int
+    /// Journeys whose row offers "Show This to Staff".
+    var staffRefs: Set<ItineraryRef> = []
     var showsPicker = false
     var activeTripCount = 0
     let onSelect: (ItineraryRef) -> Void
+    var onShowStaff: (ItineraryRef) -> Void = { _ in }
     let onAdd: (AddKind) -> Void
     let onPicker: () -> Void
     let onCity: (String) -> Void
@@ -101,10 +104,18 @@ struct ItinerarySheetRoot: View {
                                             .padding(.vertical, 10)
                                     }
                                     ForEach(day.entries) { entry in
+                                        let offersCard = staffRefs.contains(entry.ref)
                                         Button { onSelect(entry.ref) } label: {
-                                            ItineraryRow(entry: entry, isSelected: selection == .item(entry.ref))
+                                            ItineraryRow(entry: entry, isSelected: selection == .item(entry.ref),
+                                                         trailingSpace: offersCard ? StaffRowButton.width : 0)
                                         }
                                         .buttonStyle(RowButtonStyle())
+                                        .accessibilitySortPriority(1)
+                                        // Beside the row's own button, not inside it, so each has its own tap and VoiceOver stop.
+                                        .overlay(alignment: .trailing) {
+                                            if offersCard { StaffRowButton(title: entry.title) { onShowStaff(entry.ref) } }
+                                        }
+                                        .accessibilityElement(children: .contain)
                                         .id(entry.id)
                                     }
                                 } header: {
@@ -296,6 +307,9 @@ struct DayHeader: View {
 struct ItineraryRow: View {
     let entry: ItineraryEntry
     let isSelected: Bool
+    /// Room kept free for a control placed over the row's trailing edge.
+    var trailingSpace: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
@@ -337,17 +351,24 @@ struct ItineraryRow: View {
                             .accessibilityLabel(entry.arrivalDayOffset > 0 ? "arrives \(entry.arrivalDayOffset) day later" : "arrives the previous calendar day")
                     }
                 }
-                Text(entry.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                let secondLine = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 6))
+                secondLine {
+                    Text(entry.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    if trailingSpace > 0 {
+                        // Keeps the whole first line for the train or flight name.
+                        if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
+                        statusBadge
+                    }
+                }
             }
-            Spacer(minLength: 4)
-            if let status = entry.statusText {
-                StatusBadge(text: status, color: entry.isDone ? Palette.success : (entry.isMuted ? .secondary : entry.color))
-            }
+            Spacer(minLength: trailingSpace > 0 ? 0 : 4)
+            if trailingSpace == 0 { statusBadge }
         }
         .padding(.horizontal, Metrics.hPadding)
+        .padding(.trailing, trailingSpace)
         .padding(.vertical, 9)
         .background(isSelected ? entry.color.opacity(0.13) : .clear)
         .overlay(alignment: .leading) {
@@ -357,6 +378,34 @@ struct ItineraryRow: View {
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    @ViewBuilder private var statusBadge: some View {
+        if let status = entry.statusText {
+            StatusBadge(text: status, color: entry.isDone ? Palette.success : (entry.isMuted ? .secondary : entry.color))
+                .fixedSize()
+        }
+    }
+}
+
+/// One tap from the itinerary to the card for station staff.
+struct StaffRowButton: View {
+    /// How much of the row it takes, beyond the row's normal trailing padding.
+    static let width: CGFloat = 40
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "person.text.rectangle")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 48, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.trailing, 4)
+        .accessibilityLabel("Show \(title) to staff")
     }
 }
 

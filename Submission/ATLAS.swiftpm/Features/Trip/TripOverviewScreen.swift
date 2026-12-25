@@ -47,6 +47,7 @@ struct TripOverviewScreen: View {
     @State private var selection: MapTarget?
     @State private var detailRef: ItineraryRef?
     @State private var editor: EditorRequest?
+    @State private var staffJourney: Journey?
     @State private var memoryToShow: Memory?
     @State private var pendingDelete: ItineraryRef?
     @State private var confirmTripDelete = false
@@ -100,6 +101,7 @@ struct TripOverviewScreen: View {
         .sheet(isPresented: $showingPicker) {
             TripPickerView()
         }
+        .fullScreenCover(item: $staffJourney) { StaffCardView(journey: $0) }
         .confirmationDialog("Delete this item?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
             Button("Delete", role: .destructive) { if let ref = pendingDelete { delete(ref) } }
         } message: {
@@ -143,9 +145,11 @@ struct TripOverviewScreen: View {
                     permissions: permissions,
                     bottomInset: bottomInset,
                     duePlans: mode.isReadOnly ? 0 : duePlanCount,
+                    staffRefs: mode.isReadOnly ? [] : Set(trip.journeys.filter { $0.canShowToStaff(today: app.today) }.map { .journey($0.id) }),
                     showsPicker: { if case .home = mode { return true } else { return false } }(),
                     activeTripCount: { if case .home(let s) = mode { return s.activeTrips.count } else { return 0 } }(),
                     onSelect: open,
+                    onShowStaff: { ref in staffJourney = trip.journeys.first { .journey($0.id) == ref } },
                     onAdd: { editor = .add($0) },
                     onPicker: { showingPicker = true },
                     onCity: focusCity,

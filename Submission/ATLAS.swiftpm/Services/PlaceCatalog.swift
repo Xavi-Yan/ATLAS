@@ -16,6 +16,8 @@ nonisolated struct CatalogEntry: Codable, Identifiable, Hashable, Sendable {
     var category: String?
     var brand: String?
     var cuisine: String?
+    /// The name in the local writing system ("京都駅"), where ATLAS has one.
+    var localName: String?
 
     var placeKind: PlaceKind { PlaceKind(rawValue: kind) ?? .other }
     var coordinate: GeoCoordinate { GeoCoordinate(lat, lon) }

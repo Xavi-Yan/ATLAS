@@ -41,6 +41,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 |---|---|
 | **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
 | **Plans Changed** (on an upcoming journey) | Say what happened in your own words. Apple Intelligence reads it on the device, ATLAS finds what no longer fits, and you preview the new day on the map before applying it. Works with manual controls where Apple Intelligence isn't available. |
+| **Show This to Staff** (the card button on an upcoming flight, train, bus or ferry) | One tap opens a full-screen, large-print card to hold up at a station: the station, the train and one request, such as "Could you point me to the elevator?" In Japan it is in Japanese and English. Every phrase is bundled, so it works offline. |
 | **Friends** | The same map-and-panel layout, showing fictional friends' shared trips, sharing permissions, and a privacy explainer. |
 | **Add Trip** (the separate + button) | A native sheet with destination search, validated dates and an automatic name. |
 | **Footprints** | The same layout: every route and visited country on the map, with a panel of statistics for transport, stays, places and dining, with a year filter. Everything is computed from saved records. |

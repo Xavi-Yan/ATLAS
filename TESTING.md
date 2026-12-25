@@ -8,10 +8,10 @@ Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds
 xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-### Latest result (2026-12-21, Xcode 27.2, iOS 27.2 Simulator, iPhone 17)
+### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 92 tests in 12 suites passed. (3 skipped: Apple Intelligence isn't ready in the simulator.)
+✔ Test run with 105 tests in 13 suites passed. (3 skipped: Apple Intelligence isn't ready in the simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -29,6 +29,14 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 | Shared panel | **Map panel** (9): the three heights are ordered and fit on screen; the position survives laying out another page; drags snap to the nearest height, including interrupted ones; opened pages go back one at a time or straight to the first page; worldwide travel is centered above the panel; dragging content raises the panel before scrolling and lowers it only from the top of the content; a flick moves one height |
 | Street map | **Offline street map** (8): every place in the sample trips has building-level data; the whole world has coastlines; sample drives and trains follow real roads and tracks end to end; tiles contain roads, buildings and English names; missing detail falls back to a wider tile; tiles draw into an image; two maps on screen both load fully; damaged or missing files don't crash |
 | Offline operation | **Offline resources** (4): the world map loads from the bundle (more than 150 countries); search works offline, including codes and diacritics; Houston→Tokyo great circle arcs north at about 10,700 km; projection round-trips |
+
+### Show This to Staff
+
+`StaffCardTests` (13): every request exists in every language, mode and end of the journey; every Japanese station and airport has its local name; the Kyoto card word for word; arriving, reported delays, other countries, missing and renamed details; seat, booking reference and notes never appear; when the button is offered.
+
+Checked by hand in the iPhone 17 simulator (2026-12-25): open the card from the row and the journey page, switch ends, change the request, long airport names, dark mode, and the largest text size. The Japanese wording was compared with Apple's offline translation back into English, which catches big mistakes only. **A fluent speaker has not checked it.**
+
+At the largest text sizes the Trip page itself is cramped: names are cut off and the header icons touch. The card is not affected.
 
 ### Trip Rescue
 
