@@ -128,6 +128,40 @@ Rules that follow from this:
 - The delay controls and "Keep as planned" switches are the same state the model fills in, so the flow works without Apple Intelligence, after a safety-filter refusal, or after an unclear answer.
 - Reservations start protected. Only one plan is moved at a time, nothing is saved before "Apply to Trip", and the scheduled arrival is never overwritten (`Journey.expectedArrival` holds the new one).
 
+### Check My Plan (`PlanCheck`, `PlanWarning`)
+
+`PlanCheck.warnings(in:today:)` is a pure function over plain values (`PlannedTrip`), so an unsaved form can be checked by adding its draft to a copy of the trip. It uses no AI and no network.
+
+| Check | Rule |
+|---|---|
+| Night with no stay | Nights at home and nights spent on a journey don't count. Empty nights in a row are one warning. A trip with no stays at all stays quiet. |
+| Two stays on one night | Unless they are at the same place. |
+| No transport between hotels | Over 30 km apart, and no journey that ends nearer the next hotel than the last one. Day trips don't count. |
+| Arriving after check-in day, or later than the hotel's late-arrival time | The first uses dates, the second the rule saved with the stay. |
+| Journeys that clash, or leave from another airport | In real time, across time zones. |
+| A plan during a journey | Timed plans only. |
+
+- **Only your own current and upcoming trips** are checked. Cancelled entries are ignored.
+- **A fix is offered only when there is one clear answer.** Warnings never stop a save.
+- **"This Is Fine"** saves the warning's identity in `Trip.hiddenWarnings`. The identity includes the dates, so the warning returns if they change.
+- **What it can't see**: opening hours, availability, travel time on foot, or live times. The screen says so.
+
+### Paste Confirmation (`BookingText`, `BookingReader`)
+
+| Step | Who |
+|---|---|
+| Say what the text is; politely decline tickets, restaurants and anything else | Apple Intelligence |
+| Find every date and time, in many formats, English and Japanese | Swift (`BookingText`) |
+| Say what each date and each time means | Apple Intelligence, one small question each |
+| Check order, nights and trip dates; ask how 05/06 is written | Swift (`BookingFacts`) |
+| Compare each detail with the line it came from | The traveler |
+
+- **Why the model doesn't write dates.** In a first design it answered "what is the check-in date?" directly and got 2 of 8 messages wrong. Now it can only label a date that is really in the message, so it can't invent one.
+- **Measured** with the real model on a Mac (macOS 27.2), on 48 made-up messages, including tickets, receipts, Japanese, Spanish, French and German: 43 fully right, 3 with something left blank or declined, 2 with a wrong late-arrival time (a parking gate and an end of check-in). No wrong date. The rules were adjusted using these messages, so expect a little less on real ones; that is why the review screen exists.
+- **Privacy.** The pasted text is never saved. Only the details the traveler keeps are.
+
+A late-arrival time saved with a stay is also used by Plans Changed: if the new arrival is later, "Needs you" quotes the hotel's own line.
+
 ### Shared map-and-panel layout (`Components/MapPanel.swift`)
 
 Trip, Friends and Footprints are all built on `MapPanelScreen`: a full-screen map with a draggable panel in front. Each page supplies only its map content, map buttons, callout and panel content.

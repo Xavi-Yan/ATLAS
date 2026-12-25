@@ -18,6 +18,8 @@ final class Trip {
     var sampleKey: String?
     /// For trips owned by a friend: what that friend chose to share with you.
     var sharedPermissionsData: Data?
+    /// Plan warnings the traveler said are fine (see `PlanWarning.id`).
+    var hiddenWarningsData: Data?
 
     /// `nil` for the user's own trips; a friend for trips shared with the user.
     var owner: FriendProfile?

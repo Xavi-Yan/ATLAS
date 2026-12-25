@@ -99,7 +99,7 @@ enum RescueAI {
     static var unavailableReason: String? {
         switch SystemLanguageModel.default.availability {
         case .available: nil
-        case .unavailable(.appleIntelligenceNotEnabled): "Turn on Apple Intelligence in Settings to describe the change in your own words."
+        case .unavailable(.appleIntelligenceNotEnabled): "Apple Intelligence is turned off in Settings."
         case .unavailable(.modelNotReady): "Apple Intelligence is still getting ready on this device."
         case .unavailable: "This device doesn't support Apple Intelligence."
         }

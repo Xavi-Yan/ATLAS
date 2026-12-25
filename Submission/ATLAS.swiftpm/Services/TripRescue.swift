@@ -13,6 +13,8 @@ struct RescueStop: Identifiable, Hashable {
     let hasReservation: Bool
     let coordinate: GeoCoordinate?
     let cityKey: String
+    /// For a check-in: what the hotel says about arriving late.
+    var arrivalRule: ArrivalRule?
 
     var id: ItineraryRef { ref }
     var timeText: String? { time.map { Format.time($0, in: timeZone) } }
@@ -124,6 +126,8 @@ struct RescuePlan {
     let recommended: RescueOption?
     /// Plans that no longer fit and that ATLAS can't move for the traveler.
     let needsAttention: [RescueStop]
+    /// Hotels that want to know, because the new arrival is later than their rule allows.
+    var lateArrivals: [RescueStop] = []
 
     var newArrivalText: String { Format.time(newArrival, in: journey.timeZone) }
     var newArrivalDay: DayKey { DayKey(newArrival, timeZone: journey.timeZone) }
@@ -176,7 +180,17 @@ enum TripRescue {
             : options.first { $0.kind == .nextDaySameTime } ?? later ?? options.first { $0.kind == .nextDayAnytime }
         return RescuePlan(journey: journey, delayMinutes: delayMinutes, newArrival: arrival, findings: findings,
                           flexible: flexible?.stop, options: options, recommended: recommended,
-                          needsAttention: missed.map(\.stop).filter { $0.ref != flexible?.stop.ref })
+                          needsAttention: missed.map(\.stop).filter { $0.ref != flexible?.stop.ref },
+                          lateArrivals: lateArrivals(journey: journey, arrival: arrival, trip: trip))
+    }
+
+    /// Check-ins on the arrival day, near where the journey ends, whose late-arrival time has passed.
+    static func lateArrivals(journey: RescueJourney, arrival: Date, trip: RescueTrip) -> [RescueStop] {
+        trip.stops.filter { stop in
+            guard stop.kind == .checkIn, stop.day == journey.arrivalDay, let rule = stop.arrivalRule else { return false }
+            if let a = stop.coordinate, let b = journey.coordinate, Geo.distanceKm(a, b) > PlanCheck.airportAreaKm { return false }
+            return arrival > rule.cutoff(on: stop.day, in: stop.timeZone)
+        }
     }
 
     // MARK: Options

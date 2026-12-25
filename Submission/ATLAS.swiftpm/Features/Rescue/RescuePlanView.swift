@@ -33,7 +33,7 @@ struct RescuePlanView: View {
                         list(stops)
                     }
                     if let stop = plan.flexible { choices(plan, stop: stop) }
-                    if !plan.needsAttention.isEmpty { attention(plan) }
+                    if !plan.needsAttention.isEmpty || !plan.lateArrivals.isEmpty { attention(plan) }
                 }
                 .padding(Metrics.hPadding)
             }
@@ -176,6 +176,19 @@ struct RescuePlanView: View {
     private func attention(_ plan: RescuePlan) -> some View {
         DetailSection(title: "Needs you") {
             VStack(alignment: .leading, spacing: 10) {
+                ForEach(plan.lateArrivals) { stop in
+                    if let rule = stop.arrivalRule {
+                        Label {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("You'll arrive after \(Format.time(rule.cutoff(on: stop.day, in: stop.timeZone), in: stop.timeZone)). Tell \(stop.name) you'll be late.")
+                                if !rule.line.isEmpty { Text("Their message says: “\(rule.line)”").font(.caption).foregroundStyle(.secondary) }
+                            }
+                        } icon: {
+                            Image(systemName: "bed.double.fill").foregroundStyle(.orange)
+                        }
+                        .font(.subheadline)
+                    }
+                }
                 ForEach(plan.needsAttention) { stop in
                     Label {
                         Text(stop.hasReservation

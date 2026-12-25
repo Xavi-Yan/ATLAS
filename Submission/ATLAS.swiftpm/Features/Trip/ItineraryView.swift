@@ -66,6 +66,8 @@ struct ItinerarySheetRoot: View {
     let duePlans: Int
     /// Journeys whose row offers "Show This to Staff".
     var staffRefs: Set<ItineraryRef> = []
+    var warnings: [PlanWarning] = []
+    var onReviewWarnings: () -> Void = {}
     var showsPicker = false
     var activeTripCount = 0
     let onSelect: (ItineraryRef) -> Void
@@ -84,6 +86,10 @@ struct ItinerarySheetRoot: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        if !warnings.isEmpty {
+                            PlanCheckBanner(warnings: warnings, onReview: onReviewWarnings)
+                                .padding(.horizontal, Metrics.hPadding).padding(.top, 12)
+                        }
                         if duePlans > 0 && !isReadOnly {
                             reviewBanner.padding(.horizontal, Metrics.hPadding).padding(.top, 12)
                         }

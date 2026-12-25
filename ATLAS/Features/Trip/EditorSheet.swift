@@ -21,6 +21,8 @@ struct EditorSheet: View {
                 case .restaurant:
                     DiningFormView(trip: trip, existing: nil, session: session, onSaved: onSaved)
                 }
+            case .addStay(let nights):
+                StayFormView(trip: trip, existing: nil, nights: nights, session: session, onSaved: onSaved)
             case .edit(let ref):
                 editor(for: ref)
             case .editTrip:
