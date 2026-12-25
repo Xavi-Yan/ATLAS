@@ -449,7 +449,7 @@ private struct MapLayer: View, Animatable {
             guard bounds.contains(p) else { continue }
             switch m.kind {
             case .poi:
-                if selection != nil && m.target == selection {
+                if m.badge != nil || (selection != nil && m.target == selection) {
                     result.append(DisplayMarker(id: m.id, position: p, kind: .single(m)))
                 } else {
                     pois.append((m, p))
@@ -616,8 +616,10 @@ private struct PlaceMarkerView: View {
 
     var body: some View {
         VStack(spacing: 3) {
-            Image(systemName: marker.symbol)
-                .font(.system(size: isSelected ? 15 : 11, weight: .semibold))
+            Group {
+                if let badge = marker.badge { Text(badge) } else { Image(systemName: marker.symbol) }
+            }
+                .font(.system(size: isSelected ? 15 : marker.badge == nil ? 11 : 13, weight: marker.badge == nil ? .semibold : .bold))
                 .foregroundStyle(.white)
                 .frame(width: isSelected ? 38 : 26, height: isSelected ? 38 : 26)
                 .background(marker.color.gradient, in: .circle)

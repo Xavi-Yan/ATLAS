@@ -49,6 +49,26 @@
 - **Rapid add.** After saving, "Add Another" keeps the last date and city, so a whole day of restaurants and sights can be entered quickly.
 - **Empty states always offer the next action.** A new trip shows four large add tiles. With no trip at all, the app offers Create Trip and past trips.
 
+### Plans Changed
+
+- **One set of controls.** What Apple Intelligence understood appears in the same delay and keep controls the traveler can set by hand. Mistakes are visible and easy to correct.
+- **Preview before saving.** The map can't show "moved to another day", so the preview shows one day at a time with numbered stops. The plan that moves is faded and struck through on its old day and orange on its new one.
+- **Honest labels.** Text written by the model says so. Suggestions mention what ATLAS doesn't know, such as opening hours.
+- **No accidental apply.** "Apply to Trip" ignores taps for the first moment, because it appears where "See New Plan" was. Undo stays on the journey.
+
+### Check My Plan
+
+- **Show both sides.** A warning puts the two entries next to each other, so the traveler can see the problem and not just read about it.
+- **Where the decision is made.** In a form, the warning sits directly above the dates, and disappears the moment they fit.
+- **A suggestion, not an error.** Orange, never red. "This Is Fine" is always there, and saving is never blocked.
+- **Paste Confirmation shows its sources.** Every detail has the line it came from under it and its own switch.
+
+### Show This to Staff
+
+- **Made to be read by someone else.** Black on white even in dark mode, the request largest, the local language first with English under it. The screen stays awake.
+- **One tap.** The button sits beside the itinerary row, not inside it, so the row still opens the journey. The last request used comes back next time.
+- **Text never breaks inside a word.** It shrinks to fit the longest word or phrase, then the card's height, and scrolls only when nothing fits.
+
 ## Accessibility
 
 - Every icon-only control has an accessibility label. Map markers expose their name and category as buttons.

@@ -34,6 +34,11 @@ struct StayDetailView: View {
                         InfoRow(symbol: "mappin.and.ellipse", label: "Address", value: stay.place?.address ?? stay.place?.locality ?? "—")
                         if !stay.roomDetails.isEmpty { Divider().padding(.leading, 48); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
                         if !stay.confirmationCode.isEmpty { Divider().padding(.leading, 48); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
+                        if let rule = stay.arrivalRule {
+                            Divider().padding(.leading, 48)
+                            InfoRow(symbol: "moon.zzz", label: "Arriving after \(Format.time(rule.cutoff(on: stay.checkInDay, in: stay.timeZone), in: stay.timeZone))",
+                                    value: rule.line.isEmpty ? "Tell the hotel" : rule.line)
+                        }
                         if let price = stay.price { Divider().padding(.leading, 48); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
                         if let brand = stay.place?.brand { Divider().padding(.leading, 48); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
                     }

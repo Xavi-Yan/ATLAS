@@ -13,6 +13,12 @@ struct JourneyDetailView: View {
             RouteHeader(originCode: code(journey.origin), originName: journey.origin?.name ?? "Origin",
                         destinationCode: code(journey.destination), destinationName: journey.destination?.name ?? "Destination",
                         symbol: journey.mode.symbol, color: journey.mode.color)
+            if !memories.isReadOnly, let trip = journey.trip {
+                VStack(spacing: 10) {
+                    PlansChangedSection(journey: journey, trip: trip)
+                    StaffCardButton(journey: journey)
+                }
+            }
             schedule
             routeMap
             DetailSection(title: journey.mode == .drive ? "Drive" : "Service") {
@@ -85,13 +91,14 @@ struct JourneyDetailView: View {
 
     private var schedule: some View {
         HStack(alignment: .top, spacing: 0) {
-            timeColumn(title: "Departs", scheduled: journey.departureTime, actual: journey.actualDeparture,
+            timeColumn(title: "Departs", scheduled: journey.departureTime, actual: journey.actualDeparture, expected: nil,
                        tz: journey.departureTimeZone, day: journey.departureDay, place: journey.origin, alignment: .leading,
                        extras: [journey.departureTerminal.isEmpty ? nil : "Terminal \(journey.departureTerminal)",
                                 journey.departureGate.isEmpty ? nil : "Gate \(journey.departureGate)",
                                 journey.platform.isEmpty ? nil : "Platform \(journey.platform)"].compactMap { $0 })
             Divider().frame(height: 70)
             timeColumn(title: "Arrives", scheduled: journey.arrivalTime, actual: journey.actualArrival,
+                       expected: journey.delayMinutes > 0 ? journey.expectedArrival : nil,
                        tz: journey.arrivalTimeZone, day: journey.arrivalDay, place: journey.destination, alignment: .trailing,
                        extras: [journey.arrivalTerminal.isEmpty ? nil : "Terminal \(journey.arrivalTerminal)",
                                 journey.arrivalGate.isEmpty ? nil : "Gate \(journey.arrivalGate)"].compactMap { $0 })
@@ -112,19 +119,26 @@ struct JourneyDetailView: View {
         .padding(.bottom, 6)
     }
 
-    private func timeColumn(title: String, scheduled: Date?, actual: Date?, tz: TimeZone, day: DayKey?, place: Place?,
+    private func timeColumn(title: String, scheduled: Date?, actual: Date?, expected: Date?, tz: TimeZone, day: DayKey?, place: Place?,
                             alignment: HorizontalAlignment, extras: [String]) -> some View {
         VStack(alignment: alignment, spacing: 3) {
             Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
             if let scheduled {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Text(Format.time(scheduled, in: tz)).font(.title2.weight(.bold).monospacedDigit())
+                        .strikethrough(expected != nil && actual == nil)
                     Text(Format.zoneAbbreviation(tz, at: scheduled)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 Text(Format.day(scheduled, in: tz)).font(.caption).foregroundStyle(.secondary)
             } else {
                 Text("—").font(.title2.weight(.bold))
                 Text(day?.weekdayText ?? "Time not set").font(.caption).foregroundStyle(.secondary)
+            }
+            if let expected, actual == nil {
+                Text("Now \(Format.time(expected, in: tz))").font(.headline.monospacedDigit()).foregroundStyle(.orange)
+                if DayKey(expected, timeZone: tz) != day {
+                    Text(Format.day(expected, in: tz)).font(.caption).foregroundStyle(.orange)
+                }
             }
             if let actual {
                 Text("Actual \(Format.time(actual, in: tz))").font(.caption.weight(.semibold)).foregroundStyle(.orange)

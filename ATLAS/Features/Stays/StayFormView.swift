@@ -25,17 +25,26 @@ struct StayFormView: View {
     @State private var priceText: String
     @State private var currency: String
     @State private var notes: String
+    @State private var hasRule: Bool
+    @State private var ruleTime: Date
+    @State private var ruleLine: String
     @State private var addedCount = 0
+    /// The stay's identity before it is saved, so the plan can be checked with it.
+    @State private var draftID: UUID
+    @State private var hidden: Set<String> = []
+    @State private var isPasting = false
+    @Environment(AppState.self) private var app
 
-    init(trip: Trip, existing: Stay?, session: AddSession, onSaved: @escaping (ItineraryRef?) -> Void) {
+    /// `nights` starts a new stay with nights that have none.
+    init(trip: Trip, existing: Stay?, nights: PlanWarning.Nights? = nil, session: AddSession, onSaved: @escaping (ItineraryRef?) -> Void) {
         self.trip = trip
         self.existing = existing
         self.session = session
         self.onSaved = onSaved
         let s = existing
         let tz = s?.timeZone ?? (session.lastCity.flatMap { TimeZone(identifier: $0.tz) } ?? .current)
-        let start = s?.checkInDay ?? trip.defaultDay(session: session)
-        let end = s?.checkOutDay ?? (trip.endDay > start ? trip.endDay : start.adding(days: 1))
+        let start = s?.checkInDay ?? nights?.checkIn ?? trip.defaultDay(session: session)
+        let end = s?.checkOutDay ?? nights?.checkOut ?? (trip.endDay > start ? trip.endDay : start.adding(days: 1))
         _property = State(initialValue: s?.place.map(PlaceChoice.init(place:)))
         _category = State(initialValue: s?.category ?? .hotel)
         _checkIn = State(initialValue: start)
@@ -50,6 +59,11 @@ struct StayFormView: View {
         _priceText = State(initialValue: s?.price.map { String(format: "%.2f", $0) } ?? "")
         _currency = State(initialValue: s?.currencyCode ?? (Locale.current.currency?.identifier ?? "USD"))
         _notes = State(initialValue: s?.notes ?? "")
+        _draftID = State(initialValue: s?.id ?? UUID())
+        let rule = s?.arrivalRule
+        _hasRule = State(initialValue: rule != nil)
+        _ruleTime = State(initialValue: TimeMath.clock((rule?.minutes ?? 22 * 60) / 60 % 24, (rule?.minutes ?? 0) % 60, in: tz))
+        _ruleLine = State(initialValue: rule?.line ?? "")
     }
 
     private var timeZone: TimeZone { property?.timeZone ?? .current }
@@ -59,8 +73,26 @@ struct StayFormView: View {
         return Validation.stayDates(checkIn: checkIn, checkOut: checkOut)
     }
 
+    private var arrivalRule: ArrivalRule? {
+        guard hasRule else { return nil }
+        let (h, m) = TimeMath.hourMinute(of: ruleTime, in: timeZone)
+        // A time before 6 AM belongs to the night after check-in.
+        return ArrivalRule(minutes: h * 60 + m + (h < 6 ? 24 * 60 : 0), line: ruleLine.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// What saving this stay would do to the rest of the trip.
+    private var warnings: [PlanWarning] {
+        guard let property, validationMessage == nil, status != .cancelled, trip.isCheckable(today: app.today) else { return [] }
+        let draft = PlannedTrip.Stay(id: draftID, symbol: category.symbol, spot: .init(property.entry), checkIn: checkIn, checkOut: checkOut,
+                                     timeZone: timeZone, arrivalRule: arrivalRule)
+        return PlanCheck.warnings(for: draft.ref, in: trip.plannedTrip.with(draft), today: app.today)
+            .filter { !hidden.contains($0.id) && !trip.hiddenWarnings.contains($0.id) }
+    }
+
     var body: some View {
         Form {
+            pasteSection
+
             Section {
                 PlacePickerRow(label: "Property", choice: property, symbol: "bed.double") {
                     LocationSearchView(title: "Find a Stay", kinds: [.accommodation], near: anchor,
@@ -79,6 +111,12 @@ struct StayFormView: View {
                 }
             }
 
+            PlanWarningSections(warnings: warnings, current: .stay(draftID)) { fix in
+                withAnimation { if fix.edge == .checkIn { checkIn = fix.day } else { checkOut = fix.day } }
+            } onHide: { warning in
+                withAnimation { _ = hidden.insert(warning.id) }
+            }
+
             Section {
                 DayKeyPicker(title: "Check-in", day: $checkIn)
                 OptionalTimeRow(title: "Check-in Time", isOn: $hasCheckInTime, time: $checkInTime, timeZone: timeZone)
@@ -89,6 +127,17 @@ struct StayFormView: View {
                 Text("Dates")
             } footer: {
                 Text("Dates are prefilled from your trip. Times are local to the property.")
+            }
+
+            Section {
+                Toggle("Late-Arrival Rule", isOn: $hasRule.animation())
+                if hasRule {
+                    DatePicker("After", selection: $ruleTime, displayedComponents: .hourAndMinute)
+                        .environment(\.timeZone, timeZone)
+                    TextField("What the hotel says", text: $ruleLine, axis: .vertical).lineLimit(1...4)
+                }
+            } footer: {
+                Text("If you'd arrive later than this, ATLAS reminds you to tell the hotel.")
             }
 
             Section {
@@ -134,11 +183,49 @@ struct StayFormView: View {
             let from = old?.timeZone ?? .current, to = new?.timeZone ?? .current
             checkInTime = TimeMath.rezone(checkInTime, from: from, to: to)
             checkOutTime = TimeMath.rezone(checkOutTime, from: from, to: to)
+            ruleTime = TimeMath.rezone(ruleTime, from: from, to: to)
+        }
+        .sheet(isPresented: $isPasting) {
+            BookingPasteView(session: BookingSession(trip: trip, labeler: OnDeviceBookingLabeler()), onUse: use)
         }
         .onChange(of: checkIn) { _, new in
             if checkOut <= new { checkOut = new.adding(days: 1) }
         }
         .sensoryFeedback(.success, trigger: addedCount)
+    }
+
+    @ViewBuilder private var pasteSection: some View {
+        if let reason = RescueAI.unavailableReason {
+            if existing == nil {
+                Section { Label("Pasting a confirmation needs Apple Intelligence. \(reason)", systemImage: "apple.intelligence").font(.footnote).foregroundStyle(.secondary) }
+            }
+        } else {
+            Section {
+                Button("Paste Confirmation", systemImage: "apple.intelligence") { isPasting = true }
+            } footer: {
+                Text("Fills in the hotel, dates and late-arrival rule from the hotel's message.")
+            }
+        }
+    }
+
+    /// Fills in the form. Times are set in the current zone; choosing the property moves them to its own.
+    private func use(_ facts: BookingFacts) {
+        let tz = timeZone
+        withAnimation {
+            if let time = facts.checkInTime { hasCheckInTime = true; checkInTime = TimeMath.clock(time.value / 60, time.value % 60, in: tz) }
+            if let time = facts.checkOutTime { hasCheckOutTime = true; checkOutTime = TimeMath.clock(time.value / 60, time.value % 60, in: tz) }
+            if let rule = facts.arrivalRule {
+                hasRule = true
+                ruleTime = TimeMath.clock(rule.minutes / 60 % 24, rule.minutes % 60, in: tz)
+                ruleLine = rule.line
+            }
+            if let day = facts.checkIn { checkIn = day.value }
+            if let day = facts.checkOut { checkOut = day.value }
+            if let hotel = facts.hotel {
+                property = PlaceChoice(entry: hotel.value)
+                if let type = StayCategory(rawValue: hotel.value.category ?? "") { category = type }
+            }
+        }
     }
 
     private var anchor: GeoCoordinate? { session.lastCity?.coordinate ?? trip.destinations.first?.coordinate }
@@ -163,6 +250,7 @@ struct StayFormView: View {
             stay = existing
         } else {
             stay = Stay(place: place, category: category, checkIn: checkIn, checkOut: checkOut)
+            stay.id = draftID
             context.insert(stay)
             stay.trip = trip
         }
@@ -179,6 +267,8 @@ struct StayFormView: View {
         stay.price = Double(priceText.replacingOccurrences(of: ",", with: "."))
         stay.currencyCode = currency.uppercased()
         stay.notes = notes
+        stay.arrivalRule = arrivalRule
+        if !hidden.isEmpty { trip.hiddenWarnings.formUnion(hidden) }
         trip.touch()
         try? context.save()
 
@@ -191,6 +281,7 @@ struct StayFormView: View {
             checkIn = checkOut
             checkOut = trip.endDay > checkIn ? trip.endDay : checkIn.adding(days: 1)
             confirmation = ""; room = ""; priceText = ""; notes = ""
+            hasRule = false; ruleLine = ""; draftID = UUID()
         } else {
             dismiss()
         }
