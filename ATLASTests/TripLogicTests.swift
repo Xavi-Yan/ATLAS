@@ -295,3 +295,4 @@ struct ItineraryTests {
         #expect(ItineraryBuilder.entries(for: trip, permissions: .all).count == 1)
     }
 }
+
