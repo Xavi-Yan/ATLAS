@@ -7,9 +7,9 @@ run this again after changing the sample data.   Usage (from the repository root
 """
 import json, re
 
-catalog = json.load(open("ATLAS/Resources/SampleData/catalog.json"))["entries"]
+catalog = json.load(open("Atlas/Resources/SampleData/catalog.json"))["entries"]
 places = {p["id"]: p for p in catalog}
-seeder = open("ATLAS/Persistence/SampleDataSeeder.swift").read()
+seeder = open("Atlas/Persistence/SampleDataSeeder.swift").read()
 used = [places[i] for i in sorted(set(re.findall(r'"([a-z]+-[A-Za-z0-9-]+)"', seeder))) if i in places]
 sights = [p for p in used if p["kind"] in ("attraction", "restaurant", "accommodation", "station", "port")]
 spot = lambda p: [p["lat"], p["lon"]]

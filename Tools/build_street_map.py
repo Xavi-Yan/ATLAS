@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Packs the tiles downloaded by fetch_street_tiles.py into streets.atlasmap, ATLAS's offline street map.
+"""Packs the tiles downloaded by fetch_street_tiles.py into streets.atlasmap, Atlas's offline street map.
 
 Usage: python3 -I build_street_map.py <tile-dir, e.g. cache/20261214> <areas.json> <output.atlasmap>
 
 Input: Protomaps basemap tiles (Mapbox Vector Tiles), made from OpenStreetMap data.
 Output contains OpenStreetMap data, (c) OpenStreetMap contributors, under the ODbL.
 
-Only what ATLAS draws is kept, with English names where OpenStreetMap has them.
+Only what Atlas draws is kept, with English names where OpenStreetMap has them.
 
 Binary format (little endian, varint = LEB128, zigzag for signed):
   "ATSM", u8 version=1, u32 tileCount

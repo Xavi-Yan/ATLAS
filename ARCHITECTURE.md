@@ -1,10 +1,10 @@
-# ATLAS Architecture
+# Atlas Architecture
 
-ATLAS is a single-target SwiftUI app (iOS 26+, Swift 6, default `MainActor` isolation). It persists data with SwiftData and has no third-party dependencies or network access. Pure value types such as `DayKey`, the enums and geometry structs are declared `nonisolated`, so services and tests can use them from any context.
+Atlas is a single-target SwiftUI app (iOS 26+, Swift 6, default `MainActor` isolation). It persists data with SwiftData and has no third-party dependencies or network access. Pure value types such as `DayKey`, the enums and geometry structs are declared `nonisolated`, so services and tests can use them from any context.
 
 ```
-ATLAS/
-  App/            ATLASApp (container, seeding, AppState), RootTabView (3 tabs + detached Add Trip button)
+Atlas/
+  App/            AtlasApp (container, seeding, AppState), RootTabView (3 tabs + detached Add Trip button)
   Models/         SwiftData @Models + value types (DayKey, enums, geo types)
   Persistence/    SampleDataSeeder (versioned, idempotent)
   Services/       Pure logic: TripSelector, ItineraryBuilder, FootprintsCalculator,
@@ -13,9 +13,9 @@ ATLAS/
   Features/       Map, Trip, CreateTrip, Transportation, Stays, Places, Dining,
                   Memories, Footprints, Friends
   Resources/      world.atlasmap + streets.atlasmap (offline maps), catalog.json, asset catalog
-ATLASTests/       Swift Testing suites (90 tests; 3 need Apple Intelligence)
+AtlasTests/       Swift Testing suites (90 tests; 3 need Apple Intelligence)
 Tools/            Data, icon and .swiftpm generators (not shipped)
-Submission/       Generated ATLAS.swiftpm + ATLAS.zip (do not edit by hand)
+Submission/       Generated Atlas.swiftpm + Atlas.zip (do not edit by hand)
 ```
 
 Views are thin. Every rule that matters, such as which trip to show, how the itinerary is ordered, what counts in Footprints, and how routes are drawn, lives in `Services/` as a plain function. Each one is unit-tested.
@@ -83,8 +83,8 @@ Lifecycle depends only on dates. It never depends on the status of individual re
   - To rebuild it after changing the sample trips, run from the repository root:
     1. `python3 -I Tools/make_street_map_areas.py` works out the areas from the sample data.
     2. `python3 -I Tools/fetch_street_tiles.py <build> Tools/street_map_areas.json <cache>` downloads about 220 MB. Add `--plan` to see the size first.
-    3. `python3 -I Tools/build_street_map.py <cache>/<build> Tools/street_map_areas.json ATLAS/Resources/OfflineMap/streets.atlasmap`
-    4. `python3 -I Tools/trace_routes.py <cache>/<build> ATLAS/Resources/SampleData/sample_routes.json` makes the sample drives and trains follow real roads and tracks.
+    3. `python3 -I Tools/build_street_map.py <cache>/<build> Tools/street_map_areas.json Atlas/Resources/OfflineMap/streets.atlasmap`
+    4. `python3 -I Tools/trace_routes.py <cache>/<build> Atlas/Resources/SampleData/sample_routes.json` makes the sample drives and trains follow real roads and tracks.
 - **Country shapes.** Used for visited countries, country names, and as a stand-in while map tiles are being drawn. Natural Earth 1:50m countries are quantized to int16 deltas in a 308 KB binary file. `WorldAtlas` decodes it once into low- and high-detail `Path`s per country.
 - **Projection.** Web Mercator onto the unit square (`MapProjection`).
 - **Camera.** The `MapCamera` (centre and zoom) is `Animatable`, so camera moves interpolate smoothly inside a single `Canvas` pass.
@@ -124,7 +124,7 @@ Rules that follow from this:
 
 - Guided generation limits answers to records that exist, so the model can't invent a booking.
 - A clock time the model copied beats any arithmetic it did.
-- An explanation is shown only if its times match the plan, every conflict is mentioned, and nothing that fits is called a problem. Otherwise ATLAS shows its own plain text.
+- An explanation is shown only if its times match the plan, every conflict is mentioned, and nothing that fits is called a problem. Otherwise Atlas shows its own plain text.
 - The delay controls and "Keep as planned" switches are the same state the model fills in, so the flow works without Apple Intelligence, after a safety-filter refusal, or after an unclear answer.
 - Reservations start protected. Only one plan is moved at a time, nothing is saved before "Apply to Trip", and the scheduled arrival is never overwritten (`Journey.expectedArrival` holds the new one).
 
@@ -196,4 +196,4 @@ A large-print card for station, airport and pier staff, made from a saved `Journ
 
 ## App lifecycle
 
-`ATLASApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.
+`AtlasApp` builds the `ModelContainer`. If the on-disk store fails to open, it falls back to an in-memory store and shows a non-blocking error instead of crashing. On launch it runs `SampleDataSeeder.seedIfNeeded`. Seeding is guarded both by a dataset version in `UserDefaults` and by checking for existing `isSample` trips, so it can never duplicate data. The upcoming trips start on a fixed date (`SampleDataSeeder.japanStart`), so every judge sees the same trip still ahead; past trips and friends' trips are relative to the first launch.

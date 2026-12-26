@@ -1,17 +1,17 @@
-# ATLAS Testing
+# Atlas Testing
 
 ## Automated tests
 
-Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds its own in-memory SwiftData container. Seeding tests use a throwaway `UserDefaults` suite, so tests never touch real data.
+Swift Testing, in the `AtlasTests` target (hosted in the app). Every test builds its own in-memory SwiftData container. Seeding tests use a throwaway `UserDefaults` suite, so tests never touch real data.
 
 ```bash
-xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 146 tests in 16 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 149 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -39,6 +39,12 @@ The 5 skipped tests were run separately on the iPhone 17 simulator, where Apple 
 Checked by hand in the iPhone 17 simulator (2026-12-25): open the card from the row and the journey page, switch ends, change the request, long airport names, dark mode, and the largest text size. The Japanese wording was compared with Apple's offline translation back into English, which catches big mistakes only. **A fluent speaker has not checked it.**
 
 At the largest text sizes the Trip page itself is cramped: names are cut off and the header icons touch. The card is not affected.
+
+### Field Atlas theme
+
+`ThemeTests` checks that every text and category colour has a contrast of at least 4.5 : 1 on paper and on cards, in light and dark, and that the map redraws when the appearance changes.
+
+Checked by hand in the iPhone 17 simulator (2026-12-25): Trip, Friends and Footprints; flight, train and restaurant pages; a memory; Check My Plan, Add Stay, Paste Confirmation, Add Trip, Your Trips, Plans Changed with its preview, and the staff card. Dark mode was checked on Trip, Add Trip and the Tokyo street map, and the largest text sizes on the Trip page only. Screenshots from before this date in the table below describe the older dark-blue look.
 
 ### Check My Plan and Paste Confirmation
 
@@ -89,15 +95,15 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
 | Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
 
-### App playground (`Submission/ATLAS.swiftpm`)
+### App playground (`Submission/Atlas.swiftpm`)
 
 | Check | Result |
 |---|---|
 | `xcodebuild` builds the generated package for the iPhone 17 simulator | ✅ No errors, no code warnings |
 | The app bundle contains `world.atlasmap`, `catalog.json`, the compiled assets and icons | ✅ |
 | Launches into Japan Discovery (Day 4 of 10) with the map drawn and sample data seeded | ✅ |
-| The ATLAS icon appears on the home screen | ✅ |
-| A fresh unzip of `ATLAS.zip` builds | ✅ |
+| The Atlas icon appears on the home screen | ✅ |
+| A fresh unzip of `Atlas.zip` builds | ✅ |
 | Opening it in the Swift Playground app | ❌ Not verified (not run on this Mac) |
 
 ### Not verified

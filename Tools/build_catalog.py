@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates ATLAS's bundled offline place catalog (Resources/SampleData/catalog.json).
+"""Generates Atlas's bundled offline place catalog (Resources/SampleData/catalog.json).
 
 The catalog powers destination, airport, station, port, hotel, attraction and restaurant
 search without a network connection. It is SAMPLE DATA for the Swift Student Challenge
@@ -532,7 +532,7 @@ def main(out):
     ids = [e['id'] for e in entries]
     assert len(ids) == len(set(ids)), 'duplicate catalog ids'
     assert set(LOCAL_NAMES) <= set(ids), 'local name for an unknown place'
-    doc = {'version': 1, 'notice': 'ATLAS sample catalog. Coordinates are approximate; not live data.',
+    doc = {'version': 1, 'notice': 'Atlas sample catalog. Coordinates are approximate; not live data.',
            'entries': entries}
     with open(out, 'w', encoding='utf-8') as f:
         json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))

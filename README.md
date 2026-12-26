@@ -1,36 +1,36 @@
-# ATLAS
+# Atlas
 
 **Your World, Your Story.**
 
-ATLAS is a native iOS travel companion built entirely with SwiftUI and SwiftData. It keeps every part of a trip in one place: flights, trains, buses, drives, ferries, stays, places and restaurants. Everything appears on one offline map and in one chronological timeline, and over time it builds a record of your travel footprints.
+Atlas is a native iOS travel companion built entirely with SwiftUI and SwiftData. It keeps every part of a trip in one place: flights, trains, buses, drives, ferries, stays, places and restaurants. Everything appears on one offline map and in one chronological timeline, and over time it builds a record of your travel footprints.
 
 It is designed to run completely offline, which makes it suitable for the Swift Student Challenge.
 
 ## Requirements
 
 - Xcode 26 or later (developed with Xcode 27.2)
-- iOS 26 SDK or later. The app uses Liquid Glass (`glassEffect`), the `Tab` API and `searchFocused`.
+- iOS 26 SDK or later. The app uses the `Tab` API and `searchFocused`.
 - No third-party dependencies, and no network access at runtime.
 
 ## Run it
 
-1. Open `ATLAS.xcodeproj`.
-2. Select the **ATLAS** scheme and an iPhone simulator, then press Run.
-3. On first launch, ATLAS seeds illustrative sample data. That includes an upcoming Japan trip (May 19–28, 2027), a New York trip after it, past trips and three fictional friends.
+1. Open `Atlas.xcodeproj`.
+2. Select the **Atlas** scheme and an iPhone simulator, then press Run.
+3. On first launch, Atlas seeds illustrative sample data. That includes an upcoming Japan trip (May 19–28, 2027), a New York trip after it, past trips and three fictional friends.
 
 Launch arguments, useful for testing:
 
 | Argument | Effect |
 |---|---|
-| `-ATLASInMemory` | Uses a throwaway in-memory store |
-| `-ATLASNoSampleData` | Starts with no sample data (empty state) |
+| `-AtlasInMemory` | Uses a throwaway in-memory store |
+| `-AtlasNoSampleData` | Starts with no sample data (empty state) |
 
-Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If ATLAS is first opened on or after May 19, 2027, the same plans move about a year later. Past trips and friends' trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
+Japan and New York have fixed dates, after Swift Student Challenge judging, so everyone sees the same trip still ahead. To move them, change `japanStart` in `SampleDataSeeder.swift`. If Atlas is first opened on or after May 19, 2027, the same plans move about a year later. Past trips and friends' trips are set relative to the first launch. **Footprints → ⓘ → Reset Sample Data** recreates the samples and keeps your own trips.
 
 ## Run the tests
 
 ```bash
-xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 See [TESTING.md](TESTING.md) for what is covered and the latest results.
@@ -40,7 +40,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 | Tab | What it does |
 |---|---|
 | **Trip** | Offline map with a three-state itinerary sheet. Picks the current trip automatically, or the next one. Tapping a row or a marker highlights the matching item on the other. Supports filters, focus on a city, and fit-to-trip. |
-| **Plans Changed** (on an upcoming journey) | Say what happened in your own words. Apple Intelligence reads it on the device, ATLAS finds what no longer fits, and you preview the new day on the map before applying it. Works with manual controls where Apple Intelligence isn't available. |
+| **Plans Changed** (on an upcoming journey) | Say what happened in your own words. Apple Intelligence reads it on the device, Atlas finds what no longer fits, and you preview the new day on the map before applying it. Works with manual controls where Apple Intelligence isn't available. |
 | **Show This to Staff** (the card button on an upcoming flight, train, bus or ferry) | One tap opens a full-screen, large-print card to hold up at a station: the station, the train and one request, such as "Could you point me to the elevator?" In Japan it is in Japanese and English. Every phrase is bundled, so it works offline. |
 | **Check My Plan** (the orange row on a trip, or its ••• menu) | Finds entries that don't fit together: a night with no stay, two stays on one night, no transport between hotels, journeys that clash. The same warnings appear while you add or edit an entry, with both entries side by side. Plain Swift, no AI. |
 | **Paste Confirmation** (when adding or editing a stay) | Paste a hotel's message. Apple Intelligence reads it on the device, and you compare every detail with the line it came from before it fills in the form. Everything can also be typed by hand. |
@@ -54,7 +54,7 @@ See [TESTING.md](TESTING.md) for what is covered and the latest results.
 sh Tools/make_swiftpm.sh
 ```
 
-This generates `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip` (about 67 MB) from this project. See [ROADMAP.md](ROADMAP.md).
+This generates `Submission/Atlas.swiftpm` and `Submission/Atlas.zip` (about 67 MB) from this project. See [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 
