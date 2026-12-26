@@ -107,7 +107,7 @@ private struct FootprintsHomeView: View {
                            detail: "Only travel you've marked done") {
             Button { showingAbout = true } label: { PanelIcon(symbol: "info") }
                 .buttonStyle(.plain)
-                .accessibilityLabel("About ATLAS")
+                .accessibilityLabel("About Atlas")
         } chips: {
             if !years.isEmpty {
                 PanelChipRow(spacing: 20) {
@@ -481,7 +481,7 @@ struct AboutView: View {
             AtlasList {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ATLAS").font(.atlas(.largeTitle, .bold)).tracking(5)
+                        Text("Atlas").font(.atlas(.largeTitle, .bold))
                         Text("Your World, Your Story.").font(.system(.title3, design: .serif)).foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.vertical, 6)
@@ -501,7 +501,7 @@ struct AboutView: View {
                     Text("Street data was prepared with the Protomaps basemap.")
                 }
                 Section("Sample Data") {
-                    Label("Trips, friends, flight numbers and schedules included with ATLAS are illustrative sample data, not live or verified travel information.", systemImage: "info.circle")
+                    Label("Trips, friends, flight numbers and schedules included with Atlas are illustrative sample data, not live or verified travel information.", systemImage: "info.circle")
                     Button("Reset Sample Data", role: .destructive) { confirmReset = true }
                 }
                 Section("Privacy") {

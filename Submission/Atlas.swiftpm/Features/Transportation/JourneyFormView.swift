@@ -190,7 +190,7 @@ struct JourneyFormView: View {
                         .environment(\.timeZone, destinationTZ)
                 }
             } footer: {
-                Text("Optional. ATLAS doesn't fetch live status; enter actual times yourself if you want them recorded.")
+                Text("Optional. Atlas doesn't fetch live status; enter actual times yourself if you want them recorded.")
             }
             .environment(\.timeZone, originTZ)
 
@@ -310,7 +310,7 @@ struct JourneyFormView: View {
             } header: {
                 Text("Waypoints")
             } footer: {
-                Text("Stops shape the drawn route. Without them ATLAS draws a straight line and labels it as such. No GPS tracking is used.")
+                Text("Stops shape the drawn route. Without them Atlas draws a straight line and labels it as such. No GPS tracking is used.")
             }
         }
     }

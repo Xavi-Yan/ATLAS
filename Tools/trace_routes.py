@@ -3,7 +3,7 @@
 
 Finds the shortest way along OpenStreetMap roads (or railways) through the rough points in the
 seeder. Run again after changing a sample route. Usage, from the repository root:
-  python3 -I Tools/trace_routes.py <tile-dir, e.g. cache/20261214> ATLAS/Resources/SampleData/sample_routes.json
+  python3 -I Tools/trace_routes.py <tile-dir, e.g. cache/20261214> Atlas/Resources/SampleData/sample_routes.json
 """
 import heapq, importlib.util, json, math, os, sys
 

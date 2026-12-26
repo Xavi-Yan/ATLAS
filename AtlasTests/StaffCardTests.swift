@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 @MainActor
 @Suite("Show This to Staff")

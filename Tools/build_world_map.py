@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds ATLAS's bundled offline world map (world.atlasmap) from Natural Earth
+"""Builds Atlas's bundled offline world map (world.atlasmap) from Natural Earth
 1:50m Admin-0 countries GeoJSON (public domain, https://www.naturalearthdata.com).
 
 Usage: python3 -I build_world_map.py <ne_50m_admin_0_countries.geojson> <output.atlasmap>

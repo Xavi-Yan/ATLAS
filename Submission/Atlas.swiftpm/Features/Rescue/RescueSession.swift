@@ -43,7 +43,7 @@ final class RescueSession {
         return TripRescue.stopsAfterArrival(j, in: snapshot).filter { $0.kind != .departure }
     }
 
-    /// The ones ATLAS could move, offered as "keep" switches.
+    /// The ones Atlas could move, offered as "keep" switches.
     var choosableStops: [RescueStop] { stops.filter(\.isMovable) }
 
     var newArrival: Date? { journey.arrivalTime?.addingTimeInterval(TimeInterval(delayMinutes * 60)) }
@@ -51,7 +51,7 @@ final class RescueSession {
     private func open(_ journey: Journey) {
         self.journey = journey
         delayMinutes = max(0, journey.delayMinutes)
-        // Reservations start protected: ATLAS can't change a booking.
+        // Reservations start protected: Atlas can't change a booking.
         keep = Set(stops.filter(\.hasReservation).map(\.ref))
     }
 
@@ -93,7 +93,7 @@ final class RescueSession {
             case .unknownLength:
                 note = .question("How late is it? Set the delay below.")
             case .cancelled:
-                note = .question("That sounds like a cancellation. ATLAS can't find you another \(target.mode.title.lowercased()). Once you know your new arrival, set the delay below.")
+                note = .question("That sounds like a cancellation. Atlas can't find you another \(target.mode.title.lowercased()). Once you know your new arrival, set the delay below.")
             case .notAboutDelay:
                 note = .question("I didn't find a delay in that. Try “3 hours late. Keep dinner.” or set it below.")
             }

@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 /// The Field Atlas theme: readable in both appearances, on every surface text is placed on.
 @MainActor

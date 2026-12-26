@@ -197,7 +197,7 @@ struct ItinerarySheetRoot: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(Format.count(duePlans, "earlier plan")) not marked done")
                     .font(.subheadline.weight(.semibold))
-                Text("ATLAS never marks things complete on its own.")
+                Text("Atlas never marks things complete on its own.")
                     .font(.caption).foregroundStyle(Palette.textSecondary)
             }
             Spacer()

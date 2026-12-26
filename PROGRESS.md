@@ -1,4 +1,4 @@
-# ATLAS Progress
+# Atlas Progress
 
 _Last updated 2026-12-25._
 
@@ -47,7 +47,7 @@ The app target builds cleanly with Xcode 27.2 and the iOS 27.2 SDK. All **144 un
 
 ## Submission package
 
-`sh Tools/make_swiftpm.sh` writes `Submission/ATLAS.swiftpm` and `Submission/ATLAS.zip`. The ZIP is 67 MB and holds 73 files, with no hidden or `__MACOSX` entries. A fresh unzip builds successfully.
+`sh Tools/make_swiftpm.sh` writes `Submission/Atlas.swiftpm` and `Submission/Atlas.zip`. The ZIP is 67 MB and holds 73 files, with no hidden or `__MACOSX` entries. A fresh unzip builds successfully.
 
 ## Size
 

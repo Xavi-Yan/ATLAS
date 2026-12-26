@@ -19,7 +19,7 @@ struct RescueStop: Identifiable, Hashable {
     var id: ItineraryRef { ref }
     var timeText: String? { time.map { Format.time($0, in: timeZone) } }
 
-    /// Check-ins and connections depend on somebody else, so ATLAS never offers to move them.
+    /// Check-ins and connections depend on somebody else, so Atlas never offers to move them.
     var isMovable: Bool { kind == .visit || kind == .dining }
 
     /// How the stop is described to the language model.
@@ -120,11 +120,11 @@ struct RescuePlan {
     let delayMinutes: Int
     let newArrival: Date
     let findings: [RescueFinding]
-    /// The one plan ATLAS offers to move.
+    /// The one plan Atlas offers to move.
     let flexible: RescueStop?
     let options: [RescueOption]
     let recommended: RescueOption?
-    /// Plans that no longer fit and that ATLAS can't move for the traveler.
+    /// Plans that no longer fit and that Atlas can't move for the traveler.
     let needsAttention: [RescueStop]
     /// Hotels that want to know, because the new arrival is later than their rule allows.
     var lateArrivals: [RescueStop] = []
@@ -139,7 +139,7 @@ struct RescuePlan {
 /// This is ordinary, exact Swift. Apple Intelligence only turns a sentence into these inputs
 /// and puts the result into words; it never decides what fits.
 enum TripRescue {
-    /// Time needed around a stop before ATLAS calls a slot free.
+    /// Time needed around a stop before Atlas calls a slot free.
     static let clearance: TimeInterval = 90 * 60
     static let maxDelayMinutes = 12 * 60
 
@@ -251,7 +251,7 @@ enum TripRescue {
     // MARK: Words
 
     /// What happened, as plain facts with the conflict first. This is also what the language
-    /// model rewrites, and what ATLAS shows if the model isn't available or leaves something out.
+    /// model rewrites, and what Atlas shows if the model isn't available or leaves something out.
     /// The model does better with fewer facts, so it isn't given the late check-in.
     static func facts(for plan: RescuePlan, includingCheckIn: Bool = true) -> [String] {
         let j = plan.journey

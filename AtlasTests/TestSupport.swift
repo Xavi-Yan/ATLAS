@@ -1,12 +1,12 @@
 import Foundation
 import SwiftData
-@testable import ATLAS
+@testable import Atlas
 
 /// Small factory helpers shared by the test suites. Every test gets its own in-memory store.
 @MainActor
 enum Fixture {
     static func container() throws -> ModelContainer {
-        try ATLASSchema.makeContainer(inMemory: true)
+        try AtlasSchema.makeContainer(inMemory: true)
     }
 
     static func day(_ s: String) -> DayKey { DayKey(s)! }

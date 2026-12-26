@@ -2,7 +2,7 @@ import Foundation
 
 /// A calendar date with no time and no time zone (e.g. "2027-06-11").
 ///
-/// ATLAS stores date-only facts (trip ranges, untimed visits, check-in days) as `DayKey`
+/// Atlas stores date-only facts (trip ranges, untimed visits, check-in days) as `DayKey`
 /// strings instead of manufacturing an arbitrary midnight timestamp. Exact moments are
 /// stored separately as absolute `Date`s plus an IANA time-zone identifier.
 nonisolated struct DayKey: Hashable, Comparable, Codable, Sendable, CustomStringConvertible {

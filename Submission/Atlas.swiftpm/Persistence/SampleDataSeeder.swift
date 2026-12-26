@@ -3,7 +3,7 @@ import SwiftData
 
 /// Seeds illustrative SAMPLE data exactly once per dataset version.
 ///
-/// Your upcoming trips (Japan, then New York) have fixed dates, so everyone who opens ATLAS sees
+/// Your upcoming trips (Japan, then New York) have fixed dates, so everyone who opens Atlas sees
 /// the same plans still ahead. Past trips and friends' trips are relative to the first launch, so
 /// there is always travel history and a friend traveling now. Every record is flagged `isSample`;
 /// flight numbers and schedules are illustrative, not verified live information.

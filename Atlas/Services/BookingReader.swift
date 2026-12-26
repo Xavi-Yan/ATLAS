@@ -212,7 +212,7 @@ final class BookingSession {
         dayFirst = nil
         do {
             switch try await labeler.kind(of: text.opening) {
-            case .ticket: return stage = .declined("This looks like a ticket for a journey. ATLAS reads hotel bookings for now, so add the journey yourself.")
+            case .ticket: return stage = .declined("This looks like a ticket for a journey. Atlas reads hotel bookings for now, so add the journey yourself.")
             case .activity, .other: return stage = .declined("This doesn't look like a hotel booking.")
             case .booking, .rules: break
             }

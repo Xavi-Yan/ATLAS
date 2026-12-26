@@ -23,7 +23,7 @@ struct StaffPhrasebook: Decodable {
         let numbered: String
         let services: [String: String]
 
-        /// The service as local staff know it, or nil when ATLAS has no local name for it.
+        /// The service as local staff know it, or nil when Atlas has no local name for it.
         func serviceName(_ service: String) -> String? {
             if let exact = services[service] { return exact }
             guard let match = service.wholeMatch(of: /(.+) (\d+)/), let name = services[String(match.1)] else { return nil }
@@ -119,7 +119,7 @@ struct StaffCard: Equatable {
             time: timeLine(journey, side: side, languageCode: local?.code),
             request: Line(english: english, local: localRequest?.joined(), localPhrases: localRequest ?? []),
             englishOnlyReason: found == nil || (language != nil && localRequest == nil)
-                ? "English only. ATLAS doesn't have this in the language spoken in \(place.countryName.isEmpty ? "this country" : place.countryName)." : nil)
+                ? "English only. Atlas doesn't have this in the language spoken in \(place.countryName.isEmpty ? "this country" : place.countryName)." : nil)
     }
 
     /// The bundled local name, unless the traveler renamed the place.

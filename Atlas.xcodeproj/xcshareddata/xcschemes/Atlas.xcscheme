@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A7A5000000000000000000B1"
-               BuildableName = "ATLAS.app"
-               BlueprintName = "ATLAS"
-               ReferencedContainer = "container:ATLAS.xcodeproj">
+               BuildableName = "Atlas.app"
+               BlueprintName = "Atlas"
+               ReferencedContainer = "container:Atlas.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -34,9 +34,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "A7A5000000000000000000B2"
-               BuildableName = "ATLASTests.xctest"
-               BlueprintName = "ATLASTests"
-               ReferencedContainer = "container:ATLAS.xcodeproj">
+               BuildableName = "AtlasTests.xctest"
+               BlueprintName = "AtlasTests"
+               ReferencedContainer = "container:Atlas.xcodeproj">
             </BuildableReference>
          </TestableReference>
       </Testables>
@@ -56,9 +56,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A7A5000000000000000000B1"
-            BuildableName = "ATLAS.app"
-            BlueprintName = "ATLAS"
-            ReferencedContainer = "container:ATLAS.xcodeproj">
+            BuildableName = "Atlas.app"
+            BlueprintName = "Atlas"
+            ReferencedContainer = "container:Atlas.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </LaunchAction>
@@ -73,9 +73,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "A7A5000000000000000000B1"
-            BuildableName = "ATLAS.app"
-            BlueprintName = "ATLAS"
-            ReferencedContainer = "container:ATLAS.xcodeproj">
+            BuildableName = "Atlas.app"
+            BlueprintName = "Atlas"
+            ReferencedContainer = "container:Atlas.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
    </ProfileAction>

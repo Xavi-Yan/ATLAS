@@ -1,6 +1,6 @@
 import SwiftUI
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 @MainActor
 @Suite("Map panel")

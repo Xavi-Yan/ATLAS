@@ -152,7 +152,7 @@ struct PlanCheckView: View {
                             .font(.subheadline)
                             .frame(maxWidth: .infinity)
                     }
-                    Text("ATLAS compares only what's in this trip. It can't see opening hours, availability or live times.")
+                    Text("Atlas compares only what's in this trip. It can't see opening hours, availability or live times.")
                         .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
                 }
                 .padding(Metrics.hPadding)

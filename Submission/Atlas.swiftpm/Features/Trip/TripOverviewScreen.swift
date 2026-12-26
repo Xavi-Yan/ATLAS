@@ -32,7 +32,7 @@ enum EditorRequest: Identifiable {
     }
 }
 
-/// The heart of ATLAS: one map and one timeline for everything in a trip.
+/// The heart of Atlas: one map and one timeline for everything in a trip.
 struct TripOverviewScreen: View {
     let trip: Trip
     let mode: TripScreenMode

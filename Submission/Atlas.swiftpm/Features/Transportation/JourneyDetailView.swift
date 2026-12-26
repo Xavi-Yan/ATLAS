@@ -51,7 +51,7 @@ struct JourneyDetailView: View {
             }
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: JourneyStatus.allCases, label: \.title, selection: $journey.status)
-                Text("You set this status. ATLAS never marks a journey complete on its own and doesn't show live operational data.")
+                Text("You set this status. Atlas never marks a journey complete on its own and doesn't show live operational data.")
                     .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4).padding(.top, -10)
             }
             if let trip = journey.trip {

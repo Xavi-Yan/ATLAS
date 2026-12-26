@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// "Plans Changed": say what happened, check what ATLAS understood, then see the new plan.
+/// "Plans Changed": say what happened, check what Atlas understood, then see the new plan.
 struct PlansChangedView: View {
     @State private var session: RescueSession
     @State private var showsPlan = false
@@ -202,7 +202,7 @@ struct PlansChangedView: View {
             }
             .cardBackground()
             if session.choosableStops.contains(where: \.hasReservation) {
-                Text("Reservations start out protected. ATLAS can't change a booking for you.")
+                Text("Reservations start out protected. Atlas can't change a booking for you.")
                     .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
             }
         }
@@ -231,7 +231,7 @@ struct PlansChangedSection: View {
                     Button("Undo") {
                         let restored = withAnimation(.snappy) { TripRescue.undo(journey: journey, trip: trip) }
                         try? context.save()
-                        undoNote = restored ? nil : "The arrival is back to the original. You'd edited the moved stop since, so ATLAS left it alone."
+                        undoNote = restored ? nil : "The arrival is back to the original. You'd edited the moved stop since, so Atlas left it alone."
                     }
                     .font(.subheadline.weight(.semibold))
                     .buttonStyle(.atlas)

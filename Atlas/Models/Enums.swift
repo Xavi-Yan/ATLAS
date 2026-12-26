@@ -138,7 +138,7 @@ nonisolated enum TravelMode: String, CaseIterable, Codable, Identifiable, Sendab
     }
 }
 
-/// User-managed status for a journey. ATLAS never derives these from the clock and
+/// User-managed status for a journey. Atlas never derives these from the clock and
 /// never presents simulated operational data (delays, gates) as live information.
 nonisolated enum JourneyStatus: String, CaseIterable, Codable, Identifiable, Sendable {
     case planned, booked, completed, cancelled

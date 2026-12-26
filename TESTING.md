@@ -1,11 +1,11 @@
-# ATLAS Testing
+# Atlas Testing
 
 ## Automated tests
 
-Swift Testing, in the `ATLASTests` target (hosted in the app). Every test builds its own in-memory SwiftData container. Seeding tests use a throwaway `UserDefaults` suite, so tests never touch real data.
+Swift Testing, in the `AtlasTests` target (hosted in the app). Every test builds its own in-memory SwiftData container. Seeding tests use a throwaway `UserDefaults` suite, so tests never touch real data.
 
 ```bash
-xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iOS Simulator,name=iPhone 17'
+xcodebuild test -project Atlas.xcodeproj -scheme Atlas -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
@@ -95,15 +95,15 @@ Run on an **iPhone 17 simulator (iOS 27.2)** with the Debug build. Each check be
 | Universal add | Add Transportation menu (5 modes), flight form, Add Restaurant → "In Lisbon" suggestions → Pastéis de Belém → appears on Day 1 and the counts update | ✅ |
 | Offline | The code uses no networking APIs (`URLSession`, MapKit, `AsyncImage`: none found); all map and catalog data is bundled | ✅ by inspection (the simulator was not physically disconnected) |
 
-### App playground (`Submission/ATLAS.swiftpm`)
+### App playground (`Submission/Atlas.swiftpm`)
 
 | Check | Result |
 |---|---|
 | `xcodebuild` builds the generated package for the iPhone 17 simulator | ✅ No errors, no code warnings |
 | The app bundle contains `world.atlasmap`, `catalog.json`, the compiled assets and icons | ✅ |
 | Launches into Japan Discovery (Day 4 of 10) with the map drawn and sample data seeded | ✅ |
-| The ATLAS icon appears on the home screen | ✅ |
-| A fresh unzip of `ATLAS.zip` builds | ✅ |
+| The Atlas icon appears on the home screen | ✅ |
+| A fresh unzip of `Atlas.zip` builds | ✅ |
 | Opening it in the Swift Playground app | ❌ Not verified (not run on this Mac) |
 
 ### Not verified

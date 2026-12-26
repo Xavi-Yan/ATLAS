@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 /// Answers like the language model would, without needing one.
 private struct ScriptedReader: RescueReader {
@@ -208,7 +208,7 @@ struct TripRescueTests {
         #expect(try timing("amount of delay", 1, 30) == .delay(minutes: 90))
         #expect(try timing("amount of delay", 1, 90) == .delay(minutes: 90), "\"90 min\" read as 1 h and 90 min")
         #expect(try timing("amount of delay") == .unknownLength)
-        #expect(try timing("amount of delay", 40) == .unknownLength, "Longer than ATLAS can plan for")
+        #expect(try timing("amount of delay", 40) == .unknownLength, "Longer than Atlas can plan for")
         #expect(try timing("late, no amount") == .unknownLength)
         #expect(try timing("cancelled") == .cancelled)
         #expect(try timing("nothing about lateness") == .notAboutDelay)

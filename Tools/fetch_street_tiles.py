@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Downloads only the map tiles ATLAS needs from a Protomaps daily build (OpenStreetMap data, ODbL).
+"""Downloads only the map tiles Atlas needs from a Protomaps daily build (OpenStreetMap data, ODbL).
 
 The build is one 130 GB PMTiles file on a server that supports range requests, so this reads its
 index and fetches just the tiles inside the areas listed in street_map_areas.json.

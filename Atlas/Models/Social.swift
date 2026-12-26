@@ -56,7 +56,7 @@ final class TripParticipant {
     }
 }
 
-enum ATLASSchema {
+enum AtlasSchema {
     static let models: [any PersistentModel.Type] = [
         Trip.self, Place.self, Journey.self, Stay.self, Visit.self, DiningVisit.self,
         Memory.self, MediaAsset.self, FriendProfile.self, TripParticipant.self,
@@ -64,6 +64,8 @@ enum ATLASSchema {
 
     static func makeContainer(inMemory: Bool = false) throws -> ModelContainer {
         let schema = Schema(models)
+        // This is the name of the file holding saved trips, never shown. Renaming it, even to change
+        // its capitals, would make an iPhone start again with an empty file.
         let configuration = ModelConfiguration("ATLAS", schema: schema, isStoredInMemoryOnly: inMemory)
         return try ModelContainer(for: schema, configurations: configuration)
     }

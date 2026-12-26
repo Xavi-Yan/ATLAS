@@ -1,11 +1,11 @@
-# ATLAS Design
+# Atlas Design
 
 ## Principles
 
 1. **The map is the home screen.** The trip is something you *see*. Trip, Friends and Footprints all use the same layout: a full-screen map with a content panel over it. The panel never fully hides the map, and the tab bar stays visible.
 2. **One timeline.** Transport, stays, places and restaurants share one chronological list, grouped by local day. A stay is one record that shows up twice: as a check-in and as a check-out.
 3. **Honest data.**
-   - ATLAS never invents operational status such as delays or gates.
+   - Atlas never invents operational status such as delays or gates.
    - It never marks a journey "completed" just because time passed. Only the user confirms.
    - Approximate routes are drawn dashed. Straight-line fallbacks are drawn dotted.
    - Sample data is labelled as illustrative.
@@ -58,7 +58,7 @@
 
 - **One set of controls.** What Apple Intelligence understood appears in the same delay and keep controls the traveler can set by hand. Mistakes are visible and easy to correct.
 - **Preview before saving.** The map can't show "moved to another day", so the preview shows one day at a time with numbered stops. The plan that moves is faded and struck through on its old day and orange on its new one.
-- **Honest labels.** Text written by the model says so. Suggestions mention what ATLAS doesn't know, such as opening hours.
+- **Honest labels.** Text written by the model says so. Suggestions mention what Atlas doesn't know, such as opening hours.
 - **No accidental apply.** "Apply to Trip" ignores taps for the first moment, because it appears where "See New Plan" was. Undo stays on the journey.
 
 ### Check My Plan
@@ -88,4 +88,4 @@
 
 ## Credits
 
-The idea of a full-screen trip map with a panel over it comes from travel apps such as Flighty. The look, the offline map and the features are ATLAS's own.
+The idea of a full-screen trip map with a panel over it comes from travel apps such as Flighty. The look, the offline map and the features are Atlas's own.

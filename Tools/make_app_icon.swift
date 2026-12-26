@@ -1,4 +1,4 @@
-// Generates ATLAS/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png (1024×1024).
+// Generates Atlas/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png (1024×1024).
 // Usage (from the repository root):  swift Tools/make_app_icon.swift
 import AppKit
 import CoreGraphics
@@ -71,6 +71,6 @@ for p in [start, end] {
 let image = ctx.makeImage()!
 let rep = NSBitmapImageRep(cgImage: image)
 let png = rep.representation(using: .png, properties: [:])!
-let out = URL(fileURLWithPath: "ATLAS/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+let out = URL(fileURLWithPath: "Atlas/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
 try png.write(to: out)
 print("Wrote \(out.path) (\(png.count / 1024) KB)")

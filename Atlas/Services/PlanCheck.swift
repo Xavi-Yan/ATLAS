@@ -105,7 +105,7 @@ nonisolated struct PlanWarning: Identifiable, Hashable {
 
 /// Finds gaps and clashes in a trip.
 ///
-/// Ordinary, exact Swift that works offline on every device. It only knows what is in ATLAS:
+/// Ordinary, exact Swift that works offline on every device. It only knows what is in Atlas:
 /// it can't see opening hours, availability or live times.
 nonisolated enum PlanCheck {
     /// Hotels closer than this don't need a planned journey between them.

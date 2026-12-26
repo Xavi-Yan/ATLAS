@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 /// A trip built from plain values, so each test shows exactly what it checks.
 @MainActor

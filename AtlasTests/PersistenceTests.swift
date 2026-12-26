@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 @MainActor
 @Suite("Persistence and relationships")
@@ -157,7 +157,7 @@ struct SeedingTests {
         }
     }
 
-    @Test("Japan has the same dates and stays the next trip, whenever a judge opens ATLAS",
+    @Test("Japan has the same dates and stays the next trip, whenever a judge opens Atlas",
           arguments: ["2026-12-21", "2027-02-08", "2027-03-01", "2027-03-31", "2027-05-18"])
     func japanDatesAreFixed(launch: String) throws {
         let context = ModelContext(try Fixture.container())

@@ -71,7 +71,7 @@ final class MapController {
     }
 }
 
-/// ATLAS's offline map: Natural Earth land drawn with Canvas, routes and markers on top.
+/// Atlas's offline map: Natural Earth land drawn with Canvas, routes and markers on top.
 /// Works without any network connection.
 struct AtlasMapView: View {
     @Bindable var controller: MapController

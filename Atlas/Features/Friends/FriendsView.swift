@@ -341,7 +341,7 @@ struct PrivacyInfoView: View {
         AtlasNavigationStack {
             AtlasList {
                 Section {
-                    Label("Everything in ATLAS is private by default.", systemImage: "lock.fill")
+                    Label("Everything in Atlas is private by default.", systemImage: "lock.fill")
                     Label("Sharing a trip requires an explicit choice, with separate switches for journeys, stay cities, places, dining and memories.", systemImage: "switch.2")
                 }
                 Section("Never Shared") {

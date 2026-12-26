@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 import Testing
-@testable import ATLAS
+@testable import Atlas
 
 /// Labels by looking for words, so the flow can be tested without a language model.
 private struct ScriptedLabeler: BookingLabeler {

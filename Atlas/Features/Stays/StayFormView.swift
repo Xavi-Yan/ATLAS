@@ -137,7 +137,7 @@ struct StayFormView: View {
                     TextField("What the hotel says", text: $ruleLine, axis: .vertical).lineLimit(1...4)
                 }
             } footer: {
-                Text("If you'd arrive later than this, ATLAS reminds you to tell the hotel.")
+                Text("If you'd arrive later than this, Atlas reminds you to tell the hotel.")
             }
 
             Section {

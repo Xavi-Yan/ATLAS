@@ -2,26 +2,26 @@ import SwiftUI
 import SwiftData
 
 @main
-struct ATLASApp: App {
+struct AtlasApp: App {
     private let container: ModelContainer
     @State private var appState: AppState
 
     init() {
         Self.useSerifTitles()
         let arguments = ProcessInfo.processInfo.arguments
-        let inMemory = arguments.contains("-ATLASInMemory")
+        let inMemory = arguments.contains("-AtlasInMemory")
         var storeError: String?
         let container: ModelContainer
         do {
-            container = try ATLASSchema.makeContainer(inMemory: inMemory)
+            container = try AtlasSchema.makeContainer(inMemory: inMemory)
         } catch {
             // Never crash on a damaged store; run in memory and tell the user.
-            storeError = "Your saved trips couldn't be opened, so ATLAS is running with temporary storage. (\(error.localizedDescription))"
-            container = try! ATLASSchema.makeContainer(inMemory: true)
+            storeError = "Your saved trips couldn't be opened, so Atlas is running with temporary storage. (\(error.localizedDescription))"
+            container = try! AtlasSchema.makeContainer(inMemory: true)
         }
         let defaults = (inMemory || storeError != nil) ? (UserDefaults(suiteName: "atlas.ephemeral") ?? .standard) : .standard
         if inMemory || storeError != nil { defaults.removeObject(forKey: SampleDataSeeder.defaultsKey) }
-        if !arguments.contains("-ATLASNoSampleData") {
+        if !arguments.contains("-AtlasNoSampleData") {
             SampleDataSeeder.seedIfNeeded(context: container.mainContext, defaults: defaults)
         }
         self.container = container
