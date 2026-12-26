@@ -111,7 +111,7 @@ struct JourneyFormView: View {
     }
 
     var body: some View {
-        Form {
+        AtlasForm {
             if existing == nil {
                 Section {
                     Picker("Mode", selection: $mode) {
@@ -202,7 +202,7 @@ struct JourneyFormView: View {
             }
 
             if let validationMessage {
-                Section { Label(validationMessage, systemImage: "exclamationmark.circle").foregroundStyle(.orange).font(.footnote) }
+                Section { Label(validationMessage, systemImage: "exclamationmark.circle").foregroundStyle(Palette.warning).font(.footnote) }
             }
 
             if existing == nil {

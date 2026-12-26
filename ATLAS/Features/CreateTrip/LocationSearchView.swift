@@ -60,7 +60,7 @@ struct LocationSearchView: View {
 
     var body: some View {
         let results = PlaceCatalog.shared.search(query, kinds: kinds, near: near, limit: 50)
-        List {
+        AtlasList {
             if let manualKind {
                 Section {
                     NavigationLink {
@@ -113,8 +113,8 @@ struct LocationSearchView: View {
             HStack(spacing: 12) {
                 CategoryIcon(symbol: entry.symbol, color: color(for: entry), size: 30, filled: false)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(entry.name).foregroundStyle(.primary)
-                    Text(entry.subtitle).font(.caption).foregroundStyle(.secondary)
+                    Text(entry.name).foregroundStyle(Palette.text)
+                    Text(entry.subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
                 if entry.placeKind == .country || entry.placeKind == .city {
@@ -141,7 +141,7 @@ struct LocationSearchView: View {
         case .accommodation: Palette.stay
         case .attraction: Palette.place
         case .restaurant: Palette.dining
-        default: .accentColor
+        default: Palette.accent
         }
     }
 }
@@ -160,7 +160,7 @@ struct ManualPlaceView: View {
     @State private var cuisine = ""
 
     var body: some View {
-        Form {
+        AtlasForm {
             Section {
                 TextField("Name", text: $name)
                     .textInputAutocapitalization(.words)
@@ -220,14 +220,14 @@ struct PlacePickerRow: View {
             destination()
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 22)
+                Image(systemName: symbol).foregroundStyle(Palette.textSecondary).frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(label).font(.caption).foregroundStyle(.secondary)
+                    Text(label).font(.caption).foregroundStyle(Palette.textSecondary)
                     if let choice {
                         Text(choice.entry.code.map { "\($0) · \(choice.name)" } ?? choice.name)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(Palette.text)
                     } else {
-                        Text("Choose").foregroundStyle(Color.accentColor)
+                        Text("Choose").foregroundStyle(Palette.accent)
                     }
                 }
             }

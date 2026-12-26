@@ -64,7 +64,7 @@ struct ValidationRow: View {
 
     var body: some View {
         if let message {
-            Section { Label(message, systemImage: "exclamationmark.circle").foregroundStyle(.orange).font(.footnote) }
+            Section { Label(message, systemImage: "exclamationmark.circle").foregroundStyle(Palette.warning).font(.footnote) }
         }
     }
 }

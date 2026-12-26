@@ -15,6 +15,15 @@ final class StreetTileStore {
 
     /// Screen pixels per point; set by the maps on screen.
     @ObservationIgnored var displayScale: CGFloat = 3
+    /// Colours to draw with; set by the maps on screen. A change redraws every tile.
+    @ObservationIgnored var style = StreetMapStyle.day {
+        didSet {
+            guard style != oldValue else { return }
+            images = [:]
+            lastUsed = [:]
+            revision += 1
+        }
+    }
     /// Room for what's on screen plus some to pan back to. Grows with bigger screens.
     @ObservationIgnored private var cacheLimit = 16
     @ObservationIgnored let map: StreetMap
@@ -130,24 +139,27 @@ final class StreetTileStore {
             let key = wanted.remove(at: i)
             guard images[key] == nil, let source = map.source(for: key) else { continue }
             rendering.insert(key)
-            let map = map, known = data[source], edges = fadingEdges(of: key), scale = min(max(displayScale, 1), 2.5)
+            let map = map, known = data[source], edges = fadingEdges(of: key), scale = min(max(displayScale, 1), 2.5), style = style
             Task {
-                let result = await Self.render(key, source: source, known: known, edges: edges, scale: scale, map: map)
-                self.finish(key, source: source, tile: result.tile, image: result.image)
+                let result = await Self.render(key, source: source, known: known, edges: edges, scale: scale, style: style, map: map)
+                self.finish(key, source: source, tile: result.tile, image: result.image, style: style)
             }
         }
     }
 
     @concurrent
     private nonisolated static func render(_ key: TileKey, source: TileKey, known: StreetMap.Tile?, edges: StreetTileRenderer.Edges, scale: CGFloat,
-                                           map: StreetMap) async -> (tile: StreetMap.Tile, image: CGImage?) {
+                                           style: StreetMapStyle, map: StreetMap) async -> (tile: StreetMap.Tile, image: CGImage?) {
         guard let tile = known ?? map.tile(source) else { return (StreetMap.Tile(), nil) }
-        return (tile, StreetTileRenderer.image(for: key, source: source, tile: tile, fading: edges, scale: scale))
+        return (tile, StreetTileRenderer.image(for: key, source: source, tile: tile, fading: edges, scale: scale, style: style))
     }
 
-    private func finish(_ key: TileKey, source: TileKey, tile: StreetMap.Tile, image: CGImage?) {
+    private func finish(_ key: TileKey, source: TileKey, tile: StreetMap.Tile, image: CGImage?, style drawnStyle: StreetMapStyle) {
         rendering.remove(key)
-        if let image {
+        if drawnStyle != style {
+            // Drawn before the appearance changed; ask again in the new colours.
+            wanted.insert(key, at: 0)
+        } else if let image {
             data[source] = tile
             images[key] = Image(decorative: image, scale: 1)
             lastUsed[key] = clock

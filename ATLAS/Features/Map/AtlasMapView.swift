@@ -85,6 +85,7 @@ struct AtlasMapView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.colorScheme) private var colorScheme
     @State private var lastTranslation: CGSize = .zero
     @State private var pinchStart: MapCamera?
 
@@ -102,7 +103,9 @@ struct AtlasMapView: View {
                     controller.viewSize = geo.size
                     controller.reduceMotion = reduceMotion
                     StreetTileStore.shared.displayScale = displayScale
+                    StreetTileStore.shared.style = colorScheme == .dark ? .dusk : .day
                 }
+                .onChange(of: colorScheme) { _, scheme in StreetTileStore.shared.style = scheme == .dark ? .dusk : .day }
                 .onChange(of: geo.size) { _, size in controller.viewSize = size }
                 .onChange(of: reduceMotion) { _, value in controller.reduceMotion = value }
         }
@@ -212,6 +215,7 @@ private struct MapLayer: View, Animatable {
             Canvas(rendersAsynchronously: false) { ctx, _ in
                 if !street.coversView { drawLand(&ctx) }
                 drawStreets(street, &ctx)
+                drawGrid(&ctx)
                 drawVisitedCountries(&ctx)
                 if showsCountryLabels { drawCountryLabels(&ctx) }
                 if camera.zoom >= StreetTileStore.labelCameraZoom { drawStreetLabels(street.labels, avoiding: markers, &ctx) }
@@ -273,6 +277,29 @@ private struct MapLayer: View, Animatable {
                 }
             }
         }
+    }
+
+    // MARK: Grid
+
+    /// Lines of latitude and longitude every 15 degrees, as in a printed atlas. They fade out as
+    /// streets take over.
+    private func drawGrid(_ ctx: inout GraphicsContext) {
+        let strength = min(1, max(0, (6 - camera.zoom) / 2))
+        guard strength > 0 else { return }
+        var path = Path()
+        let visible = visibleUnitRect
+        for i in Int(floor(visible.minX * 24))...Int(ceil(visible.maxX * 24)) {
+            let x = (CGFloat(i) / 24 - camera.center.x) * scale + size.width / 2
+            path.move(to: CGPoint(x: x, y: 0))
+            path.addLine(to: CGPoint(x: x, y: size.height))
+        }
+        for latitude in stride(from: -75.0, through: 75, by: 15) {
+            let y = screen(MapProjection.project(GeoCoordinate(latitude, 0))).y
+            guard y >= 0, y <= size.height else { continue }
+            path.move(to: CGPoint(x: 0, y: y))
+            path.addLine(to: CGPoint(x: size.width, y: y))
+        }
+        ctx.stroke(path, with: .color(Palette.mapGrid.opacity(strength)), lineWidth: 0.6)
     }
 
     // MARK: Streets
@@ -343,8 +370,8 @@ private struct MapLayer: View, Animatable {
             guard seen.insert(c.name).inserted else { continue }
             let p = nearestScreen(c.labelPoint)
             guard p.x > -40, p.x < size.width + 40, p.y > -20, p.y < size.height + 20 else { continue }
-            let text = ctx.resolve(Text(c.name.uppercased()).font(.system(size: 9, weight: .semibold)).tracking(0.8)
-                .foregroundStyle(Palette.mapLabel))
+            let text = ctx.resolve(Text(c.name.uppercased()).font(.system(size: 9.5, weight: .medium, design: .serif)).tracking(1.6)
+                .foregroundStyle(Palette.textSecondary))
             let ts = text.measure(in: CGSize(width: 200, height: 20))
             let rect = CGRect(x: p.x - ts.width / 2, y: p.y - ts.height / 2, width: ts.width, height: ts.height).insetBy(dx: -6, dy: -4)
             guard !occupied.contains(where: { $0.intersects(rect) }) else { continue }
@@ -383,7 +410,7 @@ private struct MapLayer: View, Animatable {
                 if isSelected, route.points.count > 1 {
                     let mid = screen(route.points[route.points.count / 2], k: CGFloat(k))
                     var symbol = ctx.resolve(Image(systemName: route.mode.symbol))
-                    symbol.shading = .color(.white)
+                    symbol.shading = .color(Palette.onColor)
                     ctx.fill(Path(ellipseIn: CGRect(x: mid.x - 13, y: mid.y - 13, width: 26, height: 26)), with: .color(route.mode.color))
                     ctx.draw(symbol, in: CGRect(x: mid.x - 7, y: mid.y - 7, width: 14, height: 14))
                 }
@@ -563,28 +590,26 @@ private struct MapLayer: View, Animatable {
 private extension StreetLabel {
     var styledText: Text {
         // Cities, towns and city wards are all "cities" in the data; only the big ones get big text.
-        kind == .city && priority > 3 ? Text(name).font(.system(size: 12.5, weight: .semibold)).foregroundStyle(.white.opacity(0.85)) : kind.text(name)
+        kind == .city && priority > 3 ? Text(name).font(.system(size: 12.5, weight: .semibold, design: .serif)).foregroundStyle(Palette.text.opacity(0.9)) : kind.text(name)
     }
 }
 
 private extension StreetLabel.Kind {
     var color: Color {
         switch self {
-        case .city: .white.opacity(0.95)
-        case .district: .white.opacity(0.78)
-        case .neighbourhood: .white.opacity(0.58)
-        case .airport: Color(red: 0.70, green: 0.82, blue: 1.00)
-        case .station: Color(red: 0.62, green: 0.74, blue: 0.96)
-        case .park: Color(red: 0.50, green: 0.78, blue: 0.64)
-        case .water: Color(red: 0.42, green: 0.60, blue: 0.84)
-        case .road: .white.opacity(0.62)
+        case .city: Palette.text
+        case .district: Palette.text.opacity(0.85)
+        case .neighbourhood, .road: Palette.textSecondary
+        case .airport, .station: Palette.place
+        case .park: Palette.footprints
+        case .water: Palette.ferry
         }
     }
 
     func text(_ name: String) -> Text {
         let styled: Text = switch self {
-        case .city: Text(name).font(.system(size: 15, weight: .semibold))
-        case .district: Text(name.uppercased()).font(.system(size: 10.5, weight: .semibold)).tracking(0.7)
+        case .city: Text(name).font(.system(size: 15, weight: .semibold, design: .serif))
+        case .district: Text(name).font(.system(size: 11.5, weight: .semibold, design: .serif)).tracking(0.4)
         case .neighbourhood: Text(name).font(.system(size: 10.5, weight: .medium))
         case .airport: Text(name).font(.system(size: 11, weight: .semibold))
         case .station, .park: Text(name).font(.system(size: 10, weight: .medium))
@@ -609,6 +634,14 @@ private extension StreetLabel.Kind {
 
 // MARK: - Marker views
 
+private extension View {
+    /// A slip of paper behind a name on the map.
+    func mapLabelBackground() -> some View {
+        background(Palette.card.opacity(0.94), in: .rect(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.rule, lineWidth: 0.75))
+    }
+}
+
 private struct PlaceMarkerView: View {
     let marker: MapMarker
     let isSelected: Bool
@@ -620,18 +653,18 @@ private struct PlaceMarkerView: View {
                 if let badge = marker.badge { Text(badge) } else { Image(systemName: marker.symbol) }
             }
                 .font(.system(size: isSelected ? 15 : marker.badge == nil ? 11 : 13, weight: marker.badge == nil ? .semibold : .bold))
-                .foregroundStyle(.white)
+                .foregroundStyle(Palette.onColor)
                 .frame(width: isSelected ? 38 : 26, height: isSelected ? 38 : 26)
-                .background(marker.color.gradient, in: .circle)
-                .overlay(Circle().strokeBorder(.white.opacity(isSelected ? 1 : 0.85), lineWidth: isSelected ? 2.5 : 1.5))
-                .shadow(color: .black.opacity(0.45), radius: isSelected ? 8 : 3, y: 1)
+                .background(marker.color, in: .circle)
+                .overlay(Circle().strokeBorder(Palette.card, lineWidth: isSelected ? 2.5 : 1.5))
+                .shadow(color: .black.opacity(0.25), radius: isSelected ? 5 : 1.5, y: 1)
             if isSelected || showsLabel {
                 Text(marker.title)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.white)
+                    .font(.atlas(.caption2))
+                    .foregroundStyle(Palette.text)
                     .lineLimit(1)
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(.black.opacity(0.55), in: .capsule)
+                    .mapLabelBackground()
                     .fixedSize()
             }
         }
@@ -651,11 +684,11 @@ private struct EndpointMarkerView: View {
             Circle()
                 .fill(marker.color)
                 .frame(width: isSelected ? 12 : 9, height: isSelected ? 12 : 9)
-                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
             if showsLabel, let label = marker.label {
                 Text(label)
-                    .font(.caption2.weight(.bold).monospaced())
-                    .foregroundStyle(.white.opacity(0.9))
+                    .font(.atlas(.caption2, .bold))
+                    .foregroundStyle(Palette.text)
                     .fixedSize()
                     .offset(x: 0, y: -13)
             }
@@ -671,16 +704,16 @@ private struct ClusterMarkerView: View {
     var body: some View {
         Text("\(items.count)")
             .font(.footnote.weight(.bold).monospacedDigit())
-            .foregroundStyle(.white)
+            .foregroundStyle(Palette.text)
             .frame(width: 34, height: 34)
-            .background(Circle().fill(Color.black.opacity(0.75)))
+            .background(Circle().fill(Palette.card))
             .overlay(Circle().strokeBorder(dominantColor, lineWidth: 2.5))
-            .shadow(color: .black.opacity(0.4), radius: 4)
+            .shadow(color: .black.opacity(0.2), radius: 2, y: 1)
     }
 
     private var dominantColor: Color {
         let counts = Dictionary(grouping: items, by: \.symbol)
-        return counts.max { $0.value.count < $1.value.count }?.value.first?.color ?? .white
+        return counts.max { $0.value.count < $1.value.count }?.value.first?.color ?? Palette.text
     }
 }
 
@@ -693,19 +726,18 @@ private struct CityMarkerView: View {
             HStack(spacing: -3) {
                 ForEach(Array(uniqueColors.enumerated()), id: \.offset) { _, color in
                     Circle().fill(color).frame(width: 8, height: 8)
-                        .overlay(Circle().strokeBorder(.black.opacity(0.6), lineWidth: 1))
+                        .overlay(Circle().strokeBorder(Palette.card, lineWidth: 1))
                 }
             }
             Text(name.isEmpty ? "Places" : name)
-                .font(.caption.weight(.semibold))
+                .font(.atlas(.caption))
             Text("\(items.count)")
                 .font(.caption2.weight(.bold).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.65))
+                .foregroundStyle(Palette.textSecondary)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(Palette.text)
         .padding(.horizontal, 9).padding(.vertical, 5)
-        .background(.black.opacity(0.72), in: .capsule)
-        .overlay(Capsule().strokeBorder(.white.opacity(0.18)))
+        .mapLabelBackground()
         .fixedSize()
     }
 
@@ -731,14 +763,14 @@ private struct FriendMarkerView: View {
                 .font(.caption.weight(.bold))
                 .foregroundStyle(.white)
                 .frame(width: isSelected ? 40 : 32, height: isSelected ? 40 : 32)
-                .background((badge?.color ?? marker.color).gradient, in: .circle)
-                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
-                .shadow(color: .black.opacity(0.4), radius: 4)
+                .background(badge?.color ?? marker.color, in: .circle)
+                .overlay(Circle().strokeBorder(Palette.card, lineWidth: 2))
+                .shadow(color: .black.opacity(0.25), radius: 2, y: 1)
             Text(marker.subtitle)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(.white)
+                .font(.atlas(.caption2))
+                .foregroundStyle(Palette.text)
                 .padding(.horizontal, 5).padding(.vertical, 1)
-                .background(.black.opacity(0.55), in: .capsule)
+                .mapLabelBackground()
                 .fixedSize()
         }
         .contentShape(.rect)

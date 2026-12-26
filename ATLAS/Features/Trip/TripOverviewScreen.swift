@@ -217,21 +217,21 @@ struct TripOverviewScreen: View {
         var eyebrow: String
         switch lifecycle {
         case .active:
-            eyebrow = "CURRENT TRIP · DAY \(trip.dayNumber(today: today) ?? 1) OF \(trip.dayCount)"
+            eyebrow = "Current trip · day \(trip.dayNumber(today: today) ?? 1) of \(trip.dayCount)"
         case .upcoming:
             let days = today.days(to: trip.startDay)
             let isNext: Bool = { if case .home(let s) = mode { return !s.isManual } else { return false } }()
-            eyebrow = "\(isNext ? "NEXT TRIP" : "UPCOMING TRIP") · \(days == 1 ? "TOMORROW" : "IN \(days) DAYS")"
+            eyebrow = "\(isNext ? "Next trip" : "Upcoming trip"), \(days == 1 ? "tomorrow" : "in \(days) days")"
         case .past:
-            eyebrow = "PAST TRIP · \(Format.count(trip.dayCount, "DAY").uppercased())"
+            eyebrow = "Past trip · \(Format.count(trip.dayCount, "day"))"
         }
         if case .shared(let friend) = mode {
-            eyebrow = "\(friend.firstName.uppercased())'S TRIP · " + (lifecycle == .active ? "TRAVELING NOW" : lifecycle == .upcoming ? "UPCOMING" : "COMPLETED")
+            eyebrow = "\(friend.firstName)'s trip · " + (lifecycle == .active ? "traveling now" : lifecycle == .upcoming ? "upcoming" : "completed")
         }
         let color: Color = switch lifecycle {
         case .active: Palette.success
-        case .upcoming: .accentColor
-        case .past: .secondary
+        case .upcoming: Palette.accent
+        case .past: Palette.textSecondary
         }
         return TripHeaderInfo(eyebrow: eyebrow, eyebrowColor: color)
     }
@@ -249,12 +249,9 @@ struct TripOverviewScreen: View {
                     ForEach(MapFilter.allCases) { f in Label(f.title, systemImage: f.symbol).tag(f) }
                 }
             } label: {
-                Image(systemName: filter == .all ? "line.3.horizontal.decrease" : filter.symbol)
-                    .font(.system(size: 16, weight: .semibold))
-                    .frame(width: 44, height: 44)
-                    .foregroundStyle(.white)
+                MapControlLabel(symbol: filter == .all ? "line.3.horizontal.decrease" : filter.symbol)
             }
-            .glassEffect(.regular.interactive(), in: .circle)
+            .buttonStyle(.plain)
             .accessibilityLabel("Filter map, currently \(filter.title)")
         }
     }

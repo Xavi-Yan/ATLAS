@@ -29,7 +29,7 @@ struct JourneyDetailView: View {
                     VStack(spacing: 0) {
                         ForEach(Array(journey.waypoints.enumerated()), id: \.element.id) { i, w in
                             InfoRow(symbol: "\(i + 1).circle", label: w.name, value: String(format: "%.2f°, %.2f°", w.latitude, w.longitude), tint: Palette.road)
-                            if i < journey.waypoints.count - 1 { Divider().padding(.leading, 48) }
+                            if i < journey.waypoints.count - 1 { RuleLine().padding(.leading, 48) }
                         }
                     }
                     .cardBackground()
@@ -42,7 +42,7 @@ struct JourneyDetailView: View {
                             InfoRow(symbol: "lock.fill", label: "Booking Reference", value: journey.bookingReference)
                         }
                         if !journey.notes.isEmpty {
-                            if !journey.bookingReference.isEmpty { Divider().padding(.leading, 48) }
+                            if !journey.bookingReference.isEmpty { RuleLine().padding(.leading, 48) }
                             Text(journey.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
@@ -52,7 +52,7 @@ struct JourneyDetailView: View {
             if !memories.isReadOnly {
                 StatusPickerCard(title: "Status", options: JourneyStatus.allCases, label: \.title, selection: $journey.status)
                 Text("You set this status. ATLAS never marks a journey complete on its own and doesn't show live operational data.")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4).padding(.top, -10)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4).padding(.top, -10)
             }
             if let trip = journey.trip {
                 LinkedTripRow(trip: trip)
@@ -71,8 +71,8 @@ struct JourneyDetailView: View {
         HStack(spacing: 12) {
             CategoryIcon(symbol: journey.mode.symbol, color: journey.mode.color, size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(journey.title).font(.title3.weight(.bold))
-                Text(journey.departureDay.fullText).font(.subheadline).foregroundStyle(.secondary)
+                Text(journey.title).font(.atlas(.title3, .bold))
+                Text(journey.departureDay.fullText).font(.subheadline).foregroundStyle(Palette.textSecondary)
             }
             Spacer()
             StatusBadge(text: journey.status.title, color: statusColor)
@@ -83,9 +83,9 @@ struct JourneyDetailView: View {
     private var statusColor: Color {
         switch journey.status {
         case .completed: Palette.success
-        case .cancelled: .red
+        case .cancelled: Palette.danger
         case .booked: journey.mode.color
-        case .planned: .secondary
+        case .planned: Palette.textSecondary
         }
     }
 
@@ -111,9 +111,9 @@ struct JourneyDetailView: View {
                 if let km = journey.effectiveDistanceKm, km > 0.5 { Label(Format.distance(km: km), systemImage: "point.topleft.down.to.point.bottomright.curvepath") }
             }
             .font(.caption.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Palette.textSecondary)
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .background(Color(.systemBackground), in: .capsule)
+            .background(Palette.paper, in: .capsule)
             .offset(y: 12)
         }
         .padding(.bottom, 6)
@@ -122,26 +122,26 @@ struct JourneyDetailView: View {
     private func timeColumn(title: String, scheduled: Date?, actual: Date?, expected: Date?, tz: TimeZone, day: DayKey?, place: Place?,
                             alignment: HorizontalAlignment, extras: [String]) -> some View {
         VStack(alignment: alignment, spacing: 3) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
             if let scheduled {
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Text(Format.time(scheduled, in: tz)).font(.title2.weight(.bold).monospacedDigit())
+                    Text(Format.time(scheduled, in: tz)).font(.atlas(.title2).monospacedDigit())
                         .strikethrough(expected != nil && actual == nil)
-                    Text(Format.zoneAbbreviation(tz, at: scheduled)).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(Format.zoneAbbreviation(tz, at: scheduled)).font(.caption.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                 }
-                Text(Format.day(scheduled, in: tz)).font(.caption).foregroundStyle(.secondary)
+                Text(Format.day(scheduled, in: tz)).font(.caption).foregroundStyle(Palette.textSecondary)
             } else {
-                Text("—").font(.title2.weight(.bold))
-                Text(day?.weekdayText ?? "Time not set").font(.caption).foregroundStyle(.secondary)
+                Text("—").font(.atlas(.title2))
+                Text(day?.weekdayText ?? "Time not set").font(.caption).foregroundStyle(Palette.textSecondary)
             }
             if let expected, actual == nil {
-                Text("Now \(Format.time(expected, in: tz))").font(.headline.monospacedDigit()).foregroundStyle(.orange)
+                Text("Now \(Format.time(expected, in: tz))").font(.atlas(.headline).monospacedDigit()).foregroundStyle(Palette.warning)
                 if DayKey(expected, timeZone: tz) != day {
-                    Text(Format.day(expected, in: tz)).font(.caption).foregroundStyle(.orange)
+                    Text(Format.day(expected, in: tz)).font(.caption).foregroundStyle(Palette.warning)
                 }
             }
             if let actual {
-                Text("Actual \(Format.time(actual, in: tz))").font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                Text("Actual \(Format.time(actual, in: tz))").font(.caption.weight(.semibold)).foregroundStyle(Palette.warning)
             }
             ForEach(extras, id: \.self) { Text($0).font(.caption.weight(.medium)) }
         }
@@ -157,7 +157,7 @@ struct JourneyDetailView: View {
                 MiniMapView(content: content, selection: .item(.journey(journey.id)), focusPoints: content.allPoints, maxZoom: 11)
                 Label(geometry.source.title, systemImage: geometry.source.isExact ? "checkmark.seal" : "info.circle")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
                     .padding(.horizontal, 4)
             }
         }
@@ -194,10 +194,10 @@ struct LinkedTripRow: View {
     var body: some View {
         DetailSection(title: "Trip") {
             HStack(spacing: 12) {
-                Image(systemName: "suitcase.rolling.fill").foregroundStyle(Color.accentColor).frame(width: 22)
+                Image(systemName: "suitcase.rolling.fill").foregroundStyle(Palette.accent).frame(width: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(trip.name).font(.subheadline.weight(.semibold))
-                    Text(trip.dateRangeText).font(.caption).foregroundStyle(.secondary)
+                    Text(trip.name).font(.atlas(.subheadline))
+                    Text(trip.dateRangeText).font(.caption).foregroundStyle(Palette.textSecondary)
                 }
                 Spacer()
             }

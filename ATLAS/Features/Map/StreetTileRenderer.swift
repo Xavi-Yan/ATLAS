@@ -3,16 +3,25 @@ import Foundation
 
 /// Colours of the street map. The world map uses the same land and water colours, so zooming in
 /// feels like one continuous map.
-nonisolated struct StreetMapStyle: Sendable {
-    var water = rgb(0x0B1B2E), land = rgb(0x252D39), farm = rgb(0x263237), built = rgb(0x2B3341)
-    var green = rgb(0x21433A), sand = rgb(0x383733), ice = rgb(0x465365), paved = rgb(0x313A49), building = rgb(0x333D4D), buildingEdge = rgb(0x414D60)
-    var casing = rgb(0x1C232E), path = rgb(0x434F62), service = rgb(0x3F4B5D), minor = rgb(0x465368)
-    var medium = rgb(0x54637A), major = rgb(0x64758F), highway = rgb(0x94805A)
-    var rail = rgb(0x55607A), runway = rgb(0x465268), border = rgb(0x66748C)
+nonisolated struct StreetMapStyle: Sendable, Equatable {
+    // Parchment, the default.
+    var water = rgb(0xC9D8D3), land = rgb(0xEFE6CF), farm = rgb(0xEBE2C5), built = rgb(0xE9DFC7)
+    var green = rgb(0xD2DBB6), sand = rgb(0xF3E4BD), ice = rgb(0xF7F5EE), paved = rgb(0xE1D6BC), building = rgb(0xDDD0B3), buildingEdge = rgb(0xC6B690)
+    var casing = rgb(0xCDBD98), path = rgb(0xC9B88F), service = rgb(0xF6F0DF), minor = rgb(0xFBF7EC)
+    var medium = rgb(0xFFFDF6), major = rgb(0xF3DBA0), highway = rgb(0xDFA768)
+    var rail = rgb(0x8E8468), runway = rgb(0xD5C8AA), border = rgb(0x8C8468)
 
-    static let night = StreetMapStyle()
+    /// Parchment, for the light appearance.
+    static let day = StreetMapStyle()
+    /// The same map by lamplight, for the dark appearance.
+    static let dusk = StreetMapStyle(
+        water: rgb(0x18282B), land: rgb(0x2B2D27), farm: rgb(0x2E3129), built: rgb(0x33342C),
+        green: rgb(0x2D3D2C), sand: rgb(0x3B382B), ice: rgb(0x4A4D49), paved: rgb(0x393A31), building: rgb(0x3E3F35), buildingEdge: rgb(0x4D4D41),
+        casing: rgb(0x20221D), path: rgb(0x4E4D41), service: rgb(0x49493E), minor: rgb(0x545347),
+        medium: rgb(0x625F50), major: rgb(0x767058), highway: rgb(0x9C7B4B),
+        rail: rgb(0x625F50), runway: rgb(0x4E4D42), border: rgb(0x847C66))
 
-    private static func rgb(_ hex: Int) -> CGColor {
+    static func rgb(_ hex: Int) -> CGColor {
         CGColor(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
     }
 }
@@ -30,7 +39,7 @@ nonisolated enum StreetTileRenderer {
 
     /// - Parameter source: The data tile to draw from: `key` itself or a less detailed one containing it.
     static func image(for key: TileKey, source: TileKey, tile: StreetMap.Tile, fading: Edges, scale: CGFloat,
-                      style: StreetMapStyle = .night) -> CGImage? {
+                      style: StreetMapStyle = .day) -> CGImage? {
         let pixels = Int(tilePoints * scale)
         guard let space = CGColorSpace(name: CGColorSpace.sRGB),
               let ctx = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8, bytesPerRow: 0, space: space,

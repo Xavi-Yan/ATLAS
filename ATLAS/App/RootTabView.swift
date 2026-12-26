@@ -27,7 +27,9 @@ struct RootTabView: View {
                 Color.clear
             }
         }
+        .tint(Palette.accent)
         .environment(sheet)
+        .toggleStyle(SwitchToggleStyle(tint: Palette.success))
         .sheet(isPresented: $app.isCreatingTrip) {
             CreateTripView()
         }

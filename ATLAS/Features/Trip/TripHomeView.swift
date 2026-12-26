@@ -31,7 +31,7 @@ struct NoTripView: View {
         } callout: {
             EmptyView()
         } panel: { bottomInset in
-            PanelHeader(eyebrow: "NO UPCOMING TRIPS", title: "Where to next?", subtitle: "Plan a trip to see it here") {
+            PanelHeader(eyebrow: "No upcoming trips", title: "Where to next?", subtitle: "Plan a trip to see it here") {
                 EmptyView()
             } chips: {
                 EmptyView()
@@ -40,7 +40,7 @@ struct NoTripView: View {
                 VStack(spacing: 14) {
                     Text("Create a trip to bring flights, trains, stays, places and restaurants together on one map and one timeline.")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
                         app.isCreatingTrip = true
@@ -50,10 +50,10 @@ struct NoTripView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.atlasProminent)
                     if hasPastTrips {
                         Button("Browse Past Trips") { showingPicker = true }
+                            .foregroundStyle(.tint)
                             .font(.subheadline.weight(.semibold))
                     }
                 }
@@ -71,8 +71,8 @@ struct TripPickerView: View {
 
     var body: some View {
         let groups = TripSelector.grouped(trips, today: app.today)
-        NavigationStack {
-            List {
+        AtlasNavigationStack {
+            AtlasList {
                 Section {
                     Button {
                         app.manualTripID = nil
@@ -81,7 +81,7 @@ struct TripPickerView: View {
                         HStack {
                             Label("Automatic", systemImage: "wand.and.stars")
                             Spacer()
-                            if app.manualTripID == nil { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+                            if app.manualTripID == nil { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
                         }
                     }
                 } footer: {
@@ -133,15 +133,15 @@ struct TripListRow: View {
             Text(trip.primaryCountryCode.map(Format.flag) ?? "🗺️")
                 .font(.title2)
                 .frame(width: 40, height: 40)
-                .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+                .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(trip.name).font(.body.weight(.semibold)).foregroundStyle(.primary)
+                Text(trip.name).font(.atlas(.body)).foregroundStyle(Palette.text)
                 Text("\(trip.dateRangeText) · \(trip.destinationSummary)")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
             }
             Spacer()
-            if isSelected { Image(systemName: "checkmark").foregroundStyle(Color.accentColor) }
+            if isSelected { Image(systemName: "checkmark").foregroundStyle(Palette.accent) }
         }
         .contentShape(.rect)
         .accessibilityElement(children: .combine)

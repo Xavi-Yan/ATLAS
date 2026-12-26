@@ -10,14 +10,14 @@ struct VisitDetailView: View {
         VStack(alignment: .leading, spacing: 18) {
             PlaceHeader(symbol: category.symbol, color: Palette.place, title: visit.name,
                         subtitle: [category.title, visit.place?.locality].compactMap { $0 }.joined(separator: " · "),
-                        badge: visit.status == .planned ? nil : StatusBadge(text: visit.status.title, color: visit.status == .visited ? Palette.success : .secondary))
+                        badge: visit.status == .planned ? nil : StatusBadge(text: visit.status.title, color: visit.status == .visited ? Palette.success : Palette.textSecondary))
 
             VStack(spacing: 0) {
                 InfoRow(symbol: "calendar", label: "Date", value: visit.day.fullText, tint: Palette.place)
-                Divider().padding(.leading, 48)
+                RuleLine().padding(.leading, 48)
                 InfoRow(symbol: "clock", label: "Time", value: visit.time.map { Format.time($0, in: visit.timeZone) } ?? "Any time", tint: Palette.place)
                 if let others = otherVisitsText {
-                    Divider().padding(.leading, 48)
+                    RuleLine().padding(.leading, 48)
                     InfoRow(symbol: "arrow.triangle.2.circlepath", label: "Your history", value: others, tint: Palette.place)
                 }
             }

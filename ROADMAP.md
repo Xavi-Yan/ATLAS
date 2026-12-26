@@ -57,7 +57,6 @@ Re-run the script after any code change. Unit tests stay in the Xcode project, b
 - **Map**
   - Street maps for more cities, or a download-a-city option, so trips people add themselves get streets too.
   - Optional MapKit mode for street-level detail when online, with the offline map kept as the default and fallback.
-  - A dark-styled itinerary sheet to match the map.
 - **Data entry**
   - Import a boarding pass (PKPass), or extract text from a confirmation photo with Vision.
   - A real `PlaceSearchProvider` backed by MapKit's `MKLocalSearch`, behind the existing protocol.

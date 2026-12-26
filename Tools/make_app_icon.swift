@@ -13,21 +13,23 @@ func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor 
     CGColor(colorSpace: space, components: [r / 255, g / 255, b / 255, a])!
 }
 
-// Night-sky background.
-let bg = CGGradient(colorsSpace: space, colors: [rgb(14, 20, 38), rgb(28, 36, 78)] as CFArray, locations: [0, 1])!
-ctx.drawLinearGradient(bg, start: CGPoint(x: 0, y: s), end: CGPoint(x: s, y: 0), options: [])
+let ink = rgb(38, 49, 43), brick = rgb(166, 61, 43)
 
-// Globe.
-let center = CGPoint(x: s * 0.5, y: s * 0.46)
-let r = s * 0.34
+// Parchment background.
+ctx.setFillColor(rgb(247, 241, 227))
+ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
+
+// Globe: sea, a grid in thin ink lines, and a double rule around it like a printed map.
+let center = CGPoint(x: s * 0.5, y: s * 0.47)
+let r = s * 0.335
+let globe = CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r)
+ctx.setFillColor(rgb(201, 216, 211))
+ctx.fillEllipse(in: globe)
 ctx.saveGState()
-ctx.addEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
+ctx.addEllipse(in: globe)
 ctx.clip()
-let sea = CGGradient(colorsSpace: space, colors: [rgb(36, 52, 110), rgb(22, 30, 64)] as CFArray, locations: [0, 1])!
-ctx.drawRadialGradient(sea, startCenter: CGPoint(x: center.x - r * 0.35, y: center.y + r * 0.4), startRadius: 0,
-                       endCenter: center, endRadius: r, options: [.drawsAfterEndLocation])
-ctx.setStrokeColor(rgb(255, 255, 255, 0.16))
-ctx.setLineWidth(s * 0.006)
+ctx.setStrokeColor(rgb(38, 49, 43, 0.42))
+ctx.setLineWidth(s * 0.0065)
 for i in 1...3 {   // meridians
     let w = r * CGFloat(i) / 3.2
     ctx.strokeEllipse(in: CGRect(x: center.x - w, y: center.y - r, width: 2 * w, height: 2 * r))
@@ -39,32 +41,31 @@ for lat in [-0.55, 0.0, 0.55] as [CGFloat] {   // parallels
 }
 ctx.strokePath()
 ctx.restoreGState()
-ctx.setStrokeColor(rgb(255, 255, 255, 0.35))
-ctx.setLineWidth(s * 0.008)
-ctx.strokeEllipse(in: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
+ctx.setStrokeColor(ink)
+ctx.setLineWidth(s * 0.016)
+ctx.strokeEllipse(in: globe)
+ctx.setLineWidth(s * 0.005)
+ctx.strokeEllipse(in: globe.insetBy(dx: -s * 0.024, dy: -s * 0.024))
 
-// Great-circle route arcing over the globe.
-let start = CGPoint(x: s * 0.2, y: s * 0.36)
+// A route over the globe, inked in brick red with a parchment edge so the grid doesn't touch it.
+let start = CGPoint(x: s * 0.2, y: s * 0.37)
 let end = CGPoint(x: s * 0.8, y: s * 0.5)
 let control = CGPoint(x: s * 0.52, y: s * 0.98)
-ctx.saveGState()
 ctx.setLineCap(.round)
-ctx.setLineWidth(s * 0.034)
-ctx.setShadow(offset: .zero, blur: s * 0.04, color: rgb(60, 150, 255, 0.9))
-ctx.move(to: start); ctx.addQuadCurve(to: end, control: control)
-ctx.replacePathWithStrokedPath()
-ctx.clip()
-let route = CGGradient(colorsSpace: space, colors: [rgb(64, 156, 255), rgb(90, 220, 200)] as CFArray, locations: [0, 1])!
-ctx.drawLinearGradient(route, start: start, end: end, options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
-ctx.restoreGState()
+for (color, width) in [(rgb(247, 241, 227), 0.062), (brick, 0.034)] as [(CGColor, CGFloat)] {
+    ctx.setStrokeColor(color)
+    ctx.setLineWidth(s * width)
+    ctx.move(to: start); ctx.addQuadCurve(to: end, control: control)
+    ctx.strokePath()
+}
 
 // Endpoints.
-for (p, c) in [(start, rgb(64, 156, 255)), (end, rgb(90, 220, 200))] {
-    let outer = s * 0.042, inner = s * 0.024
-    ctx.setFillColor(rgb(255, 255, 255))
-    ctx.fillEllipse(in: CGRect(x: p.x - outer, y: p.y - outer, width: 2 * outer, height: 2 * outer))
-    ctx.setFillColor(c)
-    ctx.fillEllipse(in: CGRect(x: p.x - inner, y: p.y - inner, width: 2 * inner, height: 2 * inner))
+for p in [start, end] {
+    for (color, radius) in [(rgb(247, 241, 227), 0.058), (brick, 0.044), (rgb(247, 241, 227), 0.02)] as [(CGColor, CGFloat)] {
+        let q = s * radius
+        ctx.setFillColor(color)
+        ctx.fillEllipse(in: CGRect(x: p.x - q, y: p.y - q, width: 2 * q, height: 2 * q))
+    }
 }
 
 let image = ctx.makeImage()!

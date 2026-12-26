@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Small rounded-square category icon.
+/// Round category icon: a thin ring in the category's colour, like a symbol in a map legend.
 struct CategoryIcon: View {
     let symbol: String
     let color: Color
@@ -9,26 +9,26 @@ struct CategoryIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: size * 0.45, weight: .semibold))
-            .foregroundStyle(filled ? .white : color)
+            .font(.system(size: size * 0.42, weight: .medium))
+            .foregroundStyle(color)
             .frame(width: size, height: size)
-            .background(filled ? AnyShapeStyle(color.gradient) : AnyShapeStyle(color.opacity(0.15)),
-                        in: .rect(cornerRadius: size * 0.3, style: .continuous))
+            .background(color.opacity(0.08), in: .circle)
+            .overlay(Circle().strokeBorder(color, lineWidth: filled ? 1.25 : 0))
             .accessibilityHidden(true)
     }
 }
 
+/// A small outlined label, like a rubber stamp.
 struct StatusBadge: View {
     let text: String
-    var color: Color = .secondary
+    var color: Color = Palette.textSecondary
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.bold))
-            .textCase(.uppercase)
+            .font(.atlas(.caption2))
             .foregroundStyle(color)
             .padding(.horizontal, 6).padding(.vertical, 2.5)
-            .background(color.opacity(0.14), in: .capsule)
+            .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(color.opacity(0.7), lineWidth: 1))
     }
 }
 
@@ -39,7 +39,7 @@ struct InfoItem: Identifiable {
     var id: String { label }
 }
 
-/// Flighty-style dense grid of label/value pairs. Empty values are omitted, so optional
+/// A dense grid of label/value pairs. Empty values are omitted, so optional
 /// data never leaves blank cells.
 struct InfoGrid: View {
     let items: [InfoItem]
@@ -52,9 +52,8 @@ struct InfoGrid: View {
                 ForEach(visible) { item in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(item.label)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
+                            .font(.caption)
+                            .foregroundStyle(Palette.textSecondary)
                         Text(item.value)
                             .font(item.monospaced ? .callout.weight(.semibold).monospaced() : .callout.weight(.semibold))
                             .lineLimit(2)
@@ -94,7 +93,7 @@ struct InfoRow: View {
     let symbol: String
     let label: String
     let value: String
-    var tint: Color = .secondary
+    var tint: Color = Palette.textSecondary
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
@@ -102,7 +101,7 @@ struct InfoRow: View {
                 .foregroundStyle(tint)
                 .frame(width: 22)
                 .accessibilityHidden(true)
-            Text(label).foregroundStyle(.secondary)
+            Text(label).foregroundStyle(Palette.textSecondary)
             Spacer(minLength: 12)
             Text(value)
                 .fontWeight(.medium)
@@ -118,7 +117,7 @@ struct FilterChips: View {
     @Binding var selection: MapFilter
 
     var body: some View {
-        PanelChipRow {
+        PanelChipRow(spacing: 20) {
             ForEach(MapFilter.allCases) { filter in
                 PanelChip(title: filter.title, isSelected: filter == selection) { selection = filter }
             }
@@ -135,7 +134,7 @@ struct RatingView: View {
         HStack(spacing: 2) {
             ForEach(1...max, id: \.self) { i in
                 Image(systemName: i <= rating ? "star.fill" : "star")
-                    .foregroundStyle(i <= rating ? Palette.dining : Color.secondary.opacity(0.5))
+                    .foregroundStyle(i <= rating ? Palette.dining : Palette.textSecondary.opacity(0.5))
             }
         }
         .font(.caption)
@@ -155,7 +154,7 @@ struct RatingPicker: View {
                 } label: {
                     Image(systemName: i <= (rating ?? 0) ? "star.fill" : "star")
                         .font(.title3)
-                        .foregroundStyle(i <= (rating ?? 0) ? Palette.dining : .secondary)
+                        .foregroundStyle(i <= (rating ?? 0) ? Palette.dining : Palette.textSecondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("\(i) star\(i == 1 ? "" : "s")")
@@ -166,7 +165,7 @@ struct RatingPicker: View {
     }
 }
 
-/// Glass circular button used over the map.
+/// Round paper button used over the map.
 struct MapControlButton: View {
     let symbol: String
     let label: String
@@ -174,14 +173,26 @@ struct MapControlButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(width: 44, height: 44)
+            MapControlLabel(symbol: symbol)
         }
         .buttonStyle(.plain)
-        .foregroundStyle(.white)
-        .glassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel(label)
+    }
+}
+
+/// Looks of every control over the map, whether it is a button or a menu.
+struct MapControlLabel: View {
+    let symbol: String
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16, weight: .medium))
+            .foregroundStyle(Palette.text)
+            .frame(width: 44, height: 44)
+            .background(Palette.paper, in: .circle)
+            .overlay(Circle().strokeBorder(Palette.rule, lineWidth: 1))
+            .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
+            .contentShape(.circle)
     }
 }
 
@@ -192,10 +203,10 @@ struct FriendAvatar: View {
 
     var body: some View {
         Text(friend.initials)
-            .font(.system(size: size * 0.38, weight: .bold))
+            .font(.system(size: size * 0.38, weight: .semibold, design: .serif))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(Palette.friend(friend.colorIndex).gradient, in: .circle)
+            .background(Palette.friend(friend.colorIndex), in: .circle)
             .accessibilityHidden(true)
     }
 }
@@ -227,18 +238,25 @@ struct RouteHeader: View {
     }
 
     private var line: some View {
-        Capsule().fill(color.opacity(0.4)).frame(height: 2)
+        RouteDashes().stroke(color.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])).frame(height: 2)
+    }
+
+    /// A straight dashed line, as routes are drawn in an atlas.
+    private nonisolated struct RouteDashes: Shape {
+        func path(in rect: CGRect) -> Path {
+            Path { $0.move(to: CGPoint(x: rect.minX, y: rect.midY)); $0.addLine(to: CGPoint(x: rect.maxX, y: rect.midY)) }
+        }
     }
 
     private func endpoint(_ code: String, _ name: String, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             Text(code)
-                .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                .font(.atlas(.title, .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
             Text(name)
                 .font(.caption)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
                 .lineLimit(2)
                 .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
         }
@@ -259,6 +277,7 @@ struct MiniMapView: View {
         AtlasMapView(controller: controller, content: content, selection: selection, interactive: false, showsCountryLabels: false)
             .frame(height: height)
             .clipShape(.rect(cornerRadius: Metrics.corner, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Metrics.corner, style: .continuous).strokeBorder(Palette.rule, lineWidth: 0.75))
             .onAppear {
                 controller.insets = EdgeInsets(top: 24, leading: 24, bottom: 24, trailing: 24)
                 DispatchQueue.main.async { controller.fit(focusPoints, maxZoom: maxZoom, animated: false) }

@@ -90,7 +90,7 @@ struct StayFormView: View {
     }
 
     var body: some View {
-        Form {
+        AtlasForm {
             pasteSection
 
             Section {
@@ -197,7 +197,7 @@ struct StayFormView: View {
     @ViewBuilder private var pasteSection: some View {
         if let reason = RescueAI.unavailableReason {
             if existing == nil {
-                Section { Label("Pasting a confirmation needs Apple Intelligence. \(reason)", systemImage: "apple.intelligence").font(.footnote).foregroundStyle(.secondary) }
+                Section { Label("Pasting a confirmation needs Apple Intelligence. \(reason)", systemImage: "apple.intelligence").font(.footnote).foregroundStyle(Palette.textSecondary) }
             }
         } else {
             Section {

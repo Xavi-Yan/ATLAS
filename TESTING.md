@@ -11,7 +11,7 @@ xcodebuild test -project ATLAS.xcodeproj -scheme ATLAS -destination 'platform=iO
 ### Latest result (2026-12-25, Xcode 27.2, iOS 27.2 Simulator, iPhone 17e)
 
 ```
-✔ Test run with 146 tests in 16 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
+✔ Test run with 149 tests in 17 suites passed. (5 skipped: Apple Intelligence isn't ready in this simulator.)
 ** TEST SUCCEEDED **
 ```
 
@@ -39,6 +39,12 @@ The 5 skipped tests were run separately on the iPhone 17 simulator, where Apple 
 Checked by hand in the iPhone 17 simulator (2026-12-25): open the card from the row and the journey page, switch ends, change the request, long airport names, dark mode, and the largest text size. The Japanese wording was compared with Apple's offline translation back into English, which catches big mistakes only. **A fluent speaker has not checked it.**
 
 At the largest text sizes the Trip page itself is cramped: names are cut off and the header icons touch. The card is not affected.
+
+### Field Atlas theme
+
+`ThemeTests` checks that every text and category colour has a contrast of at least 4.5 : 1 on paper and on cards, in light and dark, and that the map redraws when the appearance changes.
+
+Checked by hand in the iPhone 17 simulator (2026-12-25): Trip, Friends and Footprints; flight, train and restaurant pages; a memory; Check My Plan, Add Stay, Paste Confirmation, Add Trip, Your Trips, Plans Changed with its preview, and the staff card. Dark mode was checked on Trip, Add Trip and the Tokyo street map, and the largest text sizes on the Trip page only. Screenshots from before this date in the table below describe the older dark-blue look.
 
 ### Check My Plan and Paste Confirmation
 

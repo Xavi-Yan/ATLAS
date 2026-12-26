@@ -132,7 +132,7 @@ struct SheetGrabber: View {
 
     var body: some View {
         Capsule()
-            .fill(Color.secondary.opacity(0.45))
+            .fill(Palette.textTertiary.opacity(0.7))
             .frame(width: 38, height: 5)
             .frame(maxWidth: .infinity)
             .padding(.top, 7).padding(.bottom, 5)
@@ -161,22 +161,16 @@ struct SheetDetailBar<MenuContent: View>: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(action: onBack) {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 36, height: 36)
-                    .background(Color(.tertiarySystemFill), in: .circle)
+                PanelIcon(symbol: "chevron.left")
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Back to itinerary")
             Text(title)
-                .font(.headline)
+                .font(.atlas(.headline))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity)
             Menu { menu } label: {
-                Image(systemName: "ellipsis")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 36, height: 36)
-                    .background(Color(.tertiarySystemFill), in: .circle)
+                PanelIcon(symbol: "ellipsis")
             }
             .buttonStyle(.plain)
             .accessibilityLabel("More actions")
@@ -267,9 +261,31 @@ private struct PanelSurface<Content: View>: View {
         }
         .frame(height: sheet.currentHeight, alignment: .top)
         .frame(maxWidth: .infinity)
-        .background(Color(.systemBackground))
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner, topTrailingRadius: Metrics.sheetCorner, style: .continuous))
-        .shadow(color: .black.opacity(0.25), radius: 18, y: -2)
+        .foregroundStyle(Palette.text)
+        .background(Palette.paper)
+        .clipShape(edge)
+        .overlay(alignment: .top) { doubleRule }
+        .shadow(color: .black.opacity(0.18), radius: 10, y: -1)
+    }
+}
+
+private extension PanelSurface {
+    var edge: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner, topTrailingRadius: Metrics.sheetCorner, style: .continuous)
+    }
+
+    /// The thick-and-thin border around a printed map, along the panel's top edge.
+    var doubleRule: some View {
+        ZStack {
+            edge.strokeBorder(Palette.rule, lineWidth: 1.5)
+            UnevenRoundedRectangle(topLeadingRadius: Metrics.sheetCorner - 3, topTrailingRadius: Metrics.sheetCorner - 3, style: .continuous)
+                .inset(by: 3.5)
+                .strokeBorder(Palette.rule, lineWidth: 0.75)
+        }
+        .frame(height: 60)
+        .mask(LinearGradient(colors: [.black, .black, .clear], startPoint: .top, endPoint: UnitPoint(x: 0.5, y: 0.45)))
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -295,9 +311,9 @@ private struct StreetMapCredit: View {
         if StreetTileStore.shared.showsStreets(at: map.camera) {
             Text("© OpenStreetMap")
                 .font(.system(size: 9.5, weight: .medium))
-                .foregroundStyle(.white.opacity(0.7))
+                .foregroundStyle(Palette.textSecondary)
                 .padding(.horizontal, 7).padding(.vertical, 3)
-                .background(Palette.mapLand.opacity(0.85), in: .capsule)
+                .background(Palette.mapLand.opacity(0.9), in: .rect(cornerRadius: 4))
                 .allowsHitTesting(false)
                 .accessibilityLabel("Map data by OpenStreetMap contributors")
         }
@@ -378,7 +394,7 @@ extension Array where Element: Hashable {
 /// Title area at the top of every panel. Dragging it resizes the panel.
 struct PanelHeader<Trailing: View, Chips: View>: View {
     let eyebrow: String
-    var eyebrowColor: Color = .secondary
+    var eyebrowColor: Color = Palette.textSecondary
     let title: String
     let subtitle: String
     var detail: String? = nil
@@ -400,20 +416,19 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(eyebrow)
-                            .font(.caption.weight(.bold))
+                            .font(.atlas(.footnote, .medium).italic())
                             .foregroundStyle(eyebrowColor)
-                            .tracking(0.6)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                         titleView
                         Text(subtitle)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Palette.textSecondary)
                             .lineLimit(1)
                         if let detail {
                             Text(detail)
                                 .font(.footnote.weight(.medium).monospacedDigit())
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Palette.textSecondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -426,7 +441,7 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
             .padding(.horizontal, Metrics.hPadding)
             .padding(.bottom, 10)
             .sheetDraggable()
-            Divider().opacity(0.5)
+            RuleLine()
         }
         // Text keeps its size when the panel is low instead of shrinking to fit.
         .fixedSize(horizontal: false, vertical: true)
@@ -440,7 +455,7 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
                     titleText
                     Image(systemName: "chevron.down.circle.fill")
                         .font(.body)
-                        .foregroundStyle(.secondary, Color(.tertiarySystemFill))
+                        .foregroundStyle(Palette.textSecondary, Palette.fill)
                 }
             }
             .buttonStyle(.plain)
@@ -452,8 +467,8 @@ struct PanelHeader<Trailing: View, Chips: View>: View {
 
     private var titleText: some View {
         Text(title)
-            .font(.title2.weight(.bold))
-            .foregroundStyle(.primary)
+            .font(.atlas(.title2, .bold))
+            .foregroundStyle(Palette.text)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
     }
@@ -467,25 +482,29 @@ struct PanelIcon: View {
     var body: some View {
         Image(systemName: symbol)
             .font(.body.weight(.semibold))
-            .foregroundStyle(isProminent ? .white : .primary)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)  // The circle doesn't grow, so the symbol mustn't outgrow it.
+            .foregroundStyle(isProminent ? Palette.onColor : Palette.text)
             .frame(width: 34, height: 34)
-            .background(isProminent ? Color.accentColor : Color(.tertiarySystemFill), in: .circle)
+            .background(isProminent ? Palette.accent : Palette.card, in: .circle)
+            .overlay(Circle().strokeBorder(isProminent ? .clear : Palette.rule, lineWidth: 1))
             .contentShape(.circle)
     }
 }
 
 /// Horizontal row of chips under a panel title.
 struct PanelChipRow<Content: View>: View {
+    var spacing: CGFloat = 6
     @ViewBuilder var content: Content
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 6) { content }
+            HStack(spacing: spacing) { content }
         }
         .scrollIndicators(.hidden)
     }
 }
 
+/// A choice in a row, underlined when selected, like the index tabs of a book.
 struct PanelChip<Leading: View>: View {
     let title: String
     let isSelected: Bool
@@ -496,11 +515,14 @@ struct PanelChip<Leading: View>: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 leading
-                Text(title).font(.footnote.weight(.semibold))
+                Text(title).font(.footnote.weight(isSelected ? .bold : .medium))
             }
-            .padding(.horizontal, 12).padding(.vertical, 7)
-            .foregroundStyle(isSelected ? Color(.systemBackground) : .primary)
-            .background(isSelected ? AnyShapeStyle(Color.primary) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .capsule)
+            .padding(.vertical, 7)
+            .foregroundStyle(isSelected ? Palette.text : Palette.textSecondary)
+            .overlay(alignment: .bottom) {
+                Capsule().fill(.tint).frame(height: 2).opacity(isSelected ? 1 : 0)
+            }
+            .contentShape(.rect.inset(by: -8))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
@@ -546,14 +568,14 @@ struct PanelRows<Item: Identifiable, Row: View>: View {
                     HStack {
                         row(item)
                         Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
                             .accessibilityHidden(true)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 9)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
-                if index < items.count - 1 { Divider().padding(.leading, dividerInset) }
+                if index < items.count - 1 { RuleLine().padding(.leading, dividerInset) }
             }
         }
         .cardBackground()
@@ -573,23 +595,24 @@ struct MapCallout: View {
         HStack(spacing: 12) {
             CategoryIcon(symbol: symbol, color: color, size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(title).font(.atlas(.subheadline)).lineLimit(1)
+                Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
             }
             Spacer(minLength: 4)
             Button("Details", action: onOpen)
                 .font(.subheadline.weight(.semibold))
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.atlasProminent)
             Button(action: onClose) {
-                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                Image(systemName: "xmark").font(.caption.weight(.bold)).foregroundStyle(Palette.textSecondary)
                     .frame(width: 28, height: 28)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Clear selection")
         }
         .padding(.leading, 12).padding(.trailing, 6).padding(.vertical, 10)
-        .glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+        .foregroundStyle(Palette.text)
+        .cardBackground()
+        .shadow(color: .black.opacity(0.18), radius: 6, y: 2)
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 }

@@ -32,20 +32,20 @@ struct StayDetailView: View {
                 DetailSection(title: "Reservation") {
                     VStack(spacing: 0) {
                         InfoRow(symbol: "mappin.and.ellipse", label: "Address", value: stay.place?.address ?? stay.place?.locality ?? "—")
-                        if !stay.roomDetails.isEmpty { Divider().padding(.leading, 48); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
-                        if !stay.confirmationCode.isEmpty { Divider().padding(.leading, 48); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
+                        if !stay.roomDetails.isEmpty { RuleLine().padding(.leading, 48); InfoRow(symbol: "bed.double", label: "Room", value: stay.roomDetails) }
+                        if !stay.confirmationCode.isEmpty { RuleLine().padding(.leading, 48); InfoRow(symbol: "lock.fill", label: "Confirmation", value: stay.confirmationCode) }
                         if let rule = stay.arrivalRule {
-                            Divider().padding(.leading, 48)
+                            RuleLine().padding(.leading, 48)
                             InfoRow(symbol: "moon.zzz", label: "Arriving after \(Format.time(rule.cutoff(on: stay.checkInDay, in: stay.timeZone), in: stay.timeZone))",
                                     value: rule.line.isEmpty ? "Tell the hotel" : rule.line)
                         }
-                        if let price = stay.price { Divider().padding(.leading, 48); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
-                        if let brand = stay.place?.brand { Divider().padding(.leading, 48); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
+                        if let price = stay.price { RuleLine().padding(.leading, 48); InfoRow(symbol: "creditcard", label: "Price", value: Format.price(price, currency: stay.currencyCode)) }
+                        if let brand = stay.place?.brand { RuleLine().padding(.leading, 48); InfoRow(symbol: "building.2", label: "Brand", value: brand) }
                     }
                     .cardBackground()
                 }
                 Label("Reservation details are private and never shared with friends.", systemImage: "lock")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4).padding(.top, -10)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4).padding(.top, -10)
                 if !stay.notes.isEmpty {
                     DetailSection(title: "Notes") {
                         Text(stay.notes).font(.subheadline).padding(14).frame(maxWidth: .infinity, alignment: .leading).cardBackground()
@@ -62,9 +62,9 @@ struct StayDetailView: View {
 
     private func milestone(_ title: String, day: DayKey, time: Date?, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 3) {
-            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(.secondary).textCase(.uppercase)
-            Text(day.weekdayText).font(.headline)
-            Text(time.map { Format.time($0, in: stay.timeZone) } ?? "Any time").font(.subheadline).foregroundStyle(.secondary)
+            Text(title).font(.caption2.weight(.semibold)).foregroundStyle(Palette.textSecondary)
+            Text(day.weekdayText).font(.atlas(.headline))
+            Text(time.map { Format.time($0, in: stay.timeZone) } ?? "Any time").font(.subheadline).foregroundStyle(Palette.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: alignment == .leading ? .leading : .trailing)
         .accessibilityElement(children: .combine)
@@ -83,8 +83,8 @@ struct PlaceHeader: View {
         HStack(alignment: .center, spacing: 12) {
             CategoryIcon(symbol: symbol, color: color, size: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true)
-                Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                Text(title).font(.atlas(.title3, .bold)).fixedSize(horizontal: false, vertical: true)
+                Text(subtitle).font(.subheadline).foregroundStyle(Palette.textSecondary)
             }
             Spacer(minLength: 4)
             if let badge { badge }

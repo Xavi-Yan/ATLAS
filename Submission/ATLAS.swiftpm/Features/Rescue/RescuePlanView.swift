@@ -38,6 +38,7 @@ struct RescuePlanView: View {
                 .padding(Metrics.hPadding)
             }
         }
+        .atlasPage()
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
@@ -45,7 +46,7 @@ struct RescuePlanView: View {
                     Text(session.plan?.flexible == nil || session.option == nil ? "Update Arrival Only" : "Apply to Trip")
                         .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.atlasProminent)
                 .disabled(!canApply)
             }
             .padding(.horizontal, Metrics.hPadding).padding(.bottom, 8)
@@ -78,7 +79,7 @@ struct RescuePlanView: View {
                 .contentTransition(.opacity)
             if session.explanationIsGenerated {
                 Label("Written by Apple Intelligence, checked against your plans", systemImage: "apple.intelligence")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Palette.textSecondary)
             }
         }
         .padding(14)
@@ -96,7 +97,7 @@ struct RescuePlanView: View {
             // A new identity fits the camera again when the day or choice changes.
             .id(stops.map(\.id).joined() + (session.option?.id.rawValue ?? ""))
             .overlay(alignment: .bottomTrailing) {
-                Text("© OpenStreetMap").font(.system(size: 9)).foregroundStyle(.white.opacity(0.6)).padding(8)
+                Text("© OpenStreetMap").font(.system(size: 9)).foregroundStyle(Palette.textSecondary).padding(8)
             }
     }
 
@@ -105,7 +106,7 @@ struct RescuePlanView: View {
         content.markers = stops.compactMap { stop in
             guard let c = stop.coordinate else { return nil }
             return MapMarker(id: stop.id, target: nil, kind: .poi, point: MapProjection.project(c), coordinate: c, symbol: stop.symbol,
-                             color: stop.state == .added ? .orange : stop.state == .arrival ? journey.mode.color : stop.category.color,
+                             color: stop.state == .added ? Palette.warning : stop.state == .arrival ? journey.mode.color : stop.category.color,
                              title: stop.name.replacingOccurrences(of: "Check in · ", with: ""), subtitle: stop.timeText,
                              isMuted: stop.number == nil, badge: stop.number.map(String.init) ?? "–")
         }
@@ -116,7 +117,7 @@ struct RescuePlanView: View {
         VStack(spacing: 0) {
             ForEach(stops) { stop in
                 PreviewRow(stop: stop)
-                if stop.id != stops.last?.id { Divider().padding(.leading, 56) }
+                if stop.id != stops.last?.id { RuleLine().padding(.leading, 56) }
             }
         }
         .cardBackground()
@@ -133,13 +134,13 @@ struct RescuePlanView: View {
                         HStack(spacing: 12) {
                             Image(systemName: isOn ? "checkmark.circle.fill" : "circle")
                                 .font(.title3)
-                                .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+                                .foregroundStyle(isOn ? Palette.accent : Palette.textSecondary)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 6) {
-                                    Text(option.title).font(.subheadline.weight(.semibold))
-                                    if option == plan.recommended { StatusBadge(text: "Suggested", color: .accentColor) }
+                                    Text(option.title).font(.atlas(.subheadline))
+                                    if option == plan.recommended { StatusBadge(text: "Suggested", color: Palette.accent) }
                                 }
-                                Text(option.detail).font(.caption).foregroundStyle(.secondary)
+                                Text(option.detail).font(.caption).foregroundStyle(Palette.textSecondary)
                             }
                             Spacer(minLength: 0)
                         }
@@ -149,7 +150,7 @@ struct RescuePlanView: View {
                     .buttonStyle(.plain)
                     .accessibilityElement(children: .combine)
                     .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
-                    if option.id != plan.options.last?.id { Divider().padding(.leading, 48) }
+                    if option.id != plan.options.last?.id { RuleLine().padding(.leading, 48) }
                 }
             }
             .cardBackground()
@@ -161,15 +162,15 @@ struct RescuePlanView: View {
     private var replyField: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Image(systemName: "apple.intelligence").foregroundStyle(.secondary).accessibilityHidden(true)
+                Image(systemName: "apple.intelligence").foregroundStyle(Palette.textSecondary).accessibilityHidden(true)
                 TextField("Or say it: “same day, before dinner”", text: $session.reply)
                     .submitLabel(.send)
                     .onSubmit { Task { await session.choose() } }
                 if session.isChoosing { ProgressView() }
             }
             .padding(12)
-            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
-            if let note = session.replyNote { Text(note).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4) }
+            .cardBackground()
+            if let note = session.replyNote { Text(note).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4) }
         }
     }
 
@@ -181,10 +182,10 @@ struct RescuePlanView: View {
                         Label {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("You'll arrive after \(Format.time(rule.cutoff(on: stop.day, in: stop.timeZone), in: stop.timeZone)). Tell \(stop.name) you'll be late.")
-                                if !rule.line.isEmpty { Text("Their message says: “\(rule.line)”").font(.caption).foregroundStyle(.secondary) }
+                                if !rule.line.isEmpty { Text("Their message says: “\(rule.line)”").font(.caption).foregroundStyle(Palette.textSecondary) }
                             }
                         } icon: {
-                            Image(systemName: "bed.double.fill").foregroundStyle(.orange)
+                            Image(systemName: "bed.double.fill").foregroundStyle(Palette.warning)
                         }
                         .font(.subheadline)
                     }
@@ -195,7 +196,7 @@ struct RescuePlanView: View {
                              ? "\(stop.name) at \(stop.timeText ?? "") is booked. Contact them to change it."
                              : "\(stop.name) at \(stop.timeText ?? "") no longer fits either. You can edit it in your trip.")
                     } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warning)
                     }
                     .font(.subheadline)
                 }
@@ -214,12 +215,12 @@ private struct PreviewRow: View {
 
     private var note: (text: String, color: Color)? {
         switch stop.state {
-        case .arrival: ("New arrival", .orange)
-        case .lateCheckIn: ("Later than planned", .orange)
-        case .added: ("Moved here", .orange)
-        case .removed(let text): (text, .secondary)
+        case .arrival: ("New arrival", Palette.warning)
+        case .lateCheckIn: ("Later than planned", Palette.warning)
+        case .added: ("Moved here", Palette.warning)
+        case .removed(let text): (text, Palette.textSecondary)
         case .missed: ("Starts before you arrive", .red)
-        case .tight(let minutes): (minutes < 5 ? "Starts as you arrive" : "\(minutes) min after you arrive", .orange)
+        case .tight(let minutes): (minutes < 5 ? "Starts as you arrive" : "\(minutes) min after you arrive", Palette.warning)
         case .unchanged: nil
         }
     }
@@ -228,17 +229,17 @@ private struct PreviewRow: View {
         HStack(spacing: 12) {
             Text(stop.number.map(String.init) ?? "–")
                 .font(.footnote.weight(.bold).monospacedDigit())
-                .foregroundStyle(isGone ? AnyShapeStyle(.secondary) : AnyShapeStyle(.white))
+                .foregroundStyle(isGone ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(Palette.onColor))
                 .frame(width: 26, height: 26)
-                .background(isGone ? AnyShapeStyle(Color(.tertiarySystemFill)) : AnyShapeStyle((stop.state == .added ? .orange : stop.state == .arrival ? Palette.train : stop.category.color).gradient), in: .circle)
+                .background(isGone ? AnyShapeStyle(Palette.fill) : AnyShapeStyle((stop.state == .added ? Palette.warning : stop.state == .arrival ? Palette.train : stop.category.color)), in: .circle)
             VStack(alignment: .leading, spacing: 2) {
-                Text(stop.name).font(.subheadline.weight(.semibold)).strikethrough(isGone)
+                Text(stop.name).font(.atlas(.subheadline)).strikethrough(isGone)
                 if let note { Text(note.text).font(.caption.weight(.medium)).foregroundStyle(note.color) }
             }
             Spacer(minLength: 8)
             Text(stop.timeText)
                 .font(.footnote.weight(.semibold).monospacedDigit())
-                .foregroundStyle(isGone ? .secondary : .primary)
+                .foregroundStyle(isGone ? Palette.textSecondary : Palette.text)
                 .strikethrough(isGone)
         }
         .padding(.horizontal, 14).padding(.vertical, 9)

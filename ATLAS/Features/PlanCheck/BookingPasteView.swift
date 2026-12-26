@@ -18,8 +18,8 @@ struct BookingPasteView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            Form {
+        AtlasNavigationStack {
+            AtlasForm {
                 switch session.stage {
                 case .facts: facts
                 default: input
@@ -86,7 +86,7 @@ struct BookingPasteView: View {
             Text("Read on this device by Apple Intelligence. The message isn't kept: only the details you use are saved.")
         }
         if case .declined(let reason) = session.stage {
-            Section { Label(reason, systemImage: "questionmark.circle.fill").foregroundStyle(.orange).font(.subheadline) }
+            Section { Label(reason, systemImage: "questionmark.circle.fill").foregroundStyle(Palette.warning).font(.subheadline) }
         }
         Section {
             Button {
@@ -123,7 +123,7 @@ struct BookingPasteView: View {
             if !f.problems.isEmpty {
                 Section {
                     ForEach(f.problems, id: \.self) { problem in
-                        Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.subheadline)
+                        Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(Palette.warning).font(.subheadline)
                     }
                 }
             }
@@ -143,9 +143,9 @@ struct BookingPasteView: View {
     private func row(_ row: Row, _ label: String, _ value: String, _ line: String) -> some View {
         Toggle(isOn: Binding(get: { !left.contains(row) }, set: { if $0 { left.remove(row) } else { left.insert(row) } })) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(label).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text(label).font(.caption.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                 Text(value).font(.body.weight(.semibold))
-                Text("“\(line)”").font(.caption).foregroundStyle(.secondary)
+                Text("“\(line)”").font(.caption).foregroundStyle(Palette.textSecondary)
             }
         }
     }

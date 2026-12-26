@@ -84,7 +84,7 @@ private struct FootprintsHomeView: View {
                 TripsByYearSection(trips: stats.completedTrips) { app.footprintsPath.open(.trip($0.id)) }
                 Text("Counts include only items you've marked Completed, Stayed or Visited. Connections are listed as transit stops, not visits.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Palette.textSecondary)
             }
         }
         .onChange(of: year) { _, _ in
@@ -101,7 +101,7 @@ private struct FootprintsHomeView: View {
 
     private func header(stats: FootprintsStats, years: [Int]) -> some View {
         let tripCount = stats.completedTrips.count
-        return PanelHeader(eyebrow: year.map { "IN \($0)" } ?? "ALL TIME", eyebrowColor: Palette.footprints, title: "Footprints",
+        return PanelHeader(eyebrow: year.map { "In \($0)" } ?? "All time", eyebrowColor: Palette.footprints, title: "Footprints",
                            subtitle: tripCount == 0 ? "No completed trips yet"
                                : "\(Format.count(tripCount, "trip")) · \(Format.distance(km: stats.totalDistanceKm))",
                            detail: "Only travel you've marked done") {
@@ -110,7 +110,7 @@ private struct FootprintsHomeView: View {
                 .accessibilityLabel("About ATLAS")
         } chips: {
             if !years.isEmpty {
-                PanelChipRow {
+                PanelChipRow(spacing: 20) {
                     PanelChip(title: "All Time", isSelected: year == nil) { select(year: nil) }
                     ForEach(years, id: \.self) { y in
                         PanelChip(title: String(y), isSelected: year == y) { select(year: y) }
@@ -154,11 +154,11 @@ struct HeadlineGrid: View {
                     Image(systemName: item.2).font(.footnote.weight(.semibold)).foregroundStyle(Palette.footprints)
                         .frame(height: 18)
                     Text(item.1)
-                        .font(.system(size: 34, weight: .bold, design: .rounded).monospacedDigit())
+                        .font(.atlas(.largeTitle, .semibold).monospacedDigit())
                         .contentTransition(.numericText())
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    Text(item.0).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(item.0).font(.footnote.weight(.semibold)).foregroundStyle(Palette.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
@@ -175,8 +175,8 @@ struct StatTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(value).font(.title3.weight(.bold).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
-            Text(label).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text(value).font(.atlas(.title3).monospacedDigit()).lineLimit(1).minimumScaleFactor(0.6)
+            Text(label).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -207,17 +207,17 @@ struct BarRow: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack {
                 if let symbol { Image(systemName: symbol).foregroundStyle(color).frame(width: 20) }
-                Text(title).font(.subheadline.weight(.medium))
+                Text(title).font(.atlas(.subheadline))
                 Spacer()
-                Text(valueText).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(.secondary)
+                Text(valueText).font(.subheadline.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.textSecondary)
             }
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(color.opacity(0.14))
-                    Capsule().fill(color.gradient).frame(width: max(6, geo.size.width * (maxValue > 0 ? value / maxValue : 0)))
+                    Capsule().fill(color).frame(width: max(6, geo.size.width * (maxValue > 0 ? value / maxValue : 0)))
                 }
             }
-            .frame(height: 6)
+            .frame(height: 5)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(title), \(valueText)")
@@ -233,19 +233,19 @@ struct RankedList: View {
         VStack(spacing: 0) {
             ForEach(Array(items.prefix(limit).enumerated()), id: \.element.id) { index, item in
                 HStack(spacing: 10) {
-                    Text("\(index + 1)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(.tertiary).frame(width: 18)
+                    Text("\(index + 1)").font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(Palette.textTertiary).frame(width: 18)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(item.title).font(.subheadline.weight(.medium))
+                        Text(item.title).font(.atlas(.subheadline))
                         if let subtitle = item.subtitle, !subtitle.isEmpty, !subtitle.contains(".") {
-                            Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                            Text(subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                         }
                     }
                     Spacer()
-                    Text(unit(item.count)).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(unit(item.count)).font(.subheadline.monospacedDigit()).foregroundStyle(Palette.textSecondary)
                 }
                 .padding(.horizontal, 14).padding(.vertical, 9)
                 .accessibilityElement(children: .combine)
-                if index < min(limit, items.count) - 1 { Divider().padding(.leading, 42) }
+                if index < min(limit, items.count) - 1 { RuleLine().padding(.leading, 42) }
             }
         }
         .cardBackground()
@@ -255,7 +255,7 @@ struct RankedList: View {
 struct EmptyStatNote: View {
     let text: String
     var body: some View {
-        Text(text).font(.footnote).foregroundStyle(.secondary)
+        Text(text).font(.footnote).foregroundStyle(Palette.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14).cardBackground()
     }
@@ -389,15 +389,15 @@ struct DiningStatsSection: View {
                             HStack {
                                 Image(systemName: "heart.fill").foregroundStyle(Palette.dining).font(.caption)
                                 VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.title).font(.subheadline.weight(.medium))
-                                    Text(item.subtitle ?? "").font(.caption).foregroundStyle(.secondary)
+                                    Text(item.title).font(.atlas(.subheadline))
+                                    Text(item.subtitle ?? "").font(.caption).foregroundStyle(Palette.textSecondary)
                                 }
                                 Spacer()
                                 if item.value > 0 { RatingView(rating: Int(item.value)) }
                             }
                             .padding(.horizontal, 14).padding(.vertical, 9)
                             .accessibilityElement(children: .combine)
-                            if i < min(5, stats.favoriteRestaurants.count) - 1 { Divider().padding(.leading, 36) }
+                            if i < min(5, stats.favoriteRestaurants.count) - 1 { RuleLine().padding(.leading, 36) }
                         }
                     }
                     .cardBackground()
@@ -417,11 +417,11 @@ struct CountriesSection: View {
                     FlowFlags(items: stats.countries)
                     if !stats.cities.isEmpty {
                         Text(stats.cities.map(\.title).sorted().joined(separator: " · "))
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote).foregroundStyle(Palette.textSecondary)
                     }
                     if !stats.transitStops.isEmpty {
                         Label("Transit only: \(stats.transitStops.map(\.title).joined(separator: ", "))", systemImage: "arrow.triangle.swap")
-                            .font(.caption).foregroundStyle(.secondary)
+                            .font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                 }
                 .padding(14)
@@ -440,7 +440,7 @@ struct FlowFlags: View {
             ForEach(items) { item in
                 HStack(spacing: 6) {
                     Text(item.subtitle ?? "")
-                    Text(item.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                    Text(item.title).font(.atlas(.subheadline)).lineLimit(1)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -461,7 +461,7 @@ struct TripsByYearSection: View {
                 VStack(alignment: .leading, spacing: 14) {
                     ForEach(byYear.keys.sorted(by: >), id: \.self) { year in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(String(year)).font(.headline).padding(.horizontal, 4)
+                            Text(String(year)).font(.atlas(.headline)).padding(.horizontal, 4)
                             PanelRows(items: byYear[year]!.sorted { $0.startDay > $1.startDay }, onSelect: onSelect) { TripListRow(trip: $0) }
                         }
                     }
@@ -477,12 +477,12 @@ struct AboutView: View {
     @State private var confirmReset = false
 
     var body: some View {
-        NavigationStack {
-            List {
+        AtlasNavigationStack {
+            AtlasList {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("ATLAS").font(.largeTitle.weight(.heavy)).tracking(4)
-                        Text("Your World, Your Story.").font(.system(.title3, design: .serif)).foregroundStyle(.secondary)
+                        Text("ATLAS").font(.atlas(.largeTitle, .bold)).tracking(5)
+                        Text("Your World, Your Story.").font(.system(.title3, design: .serif)).foregroundStyle(Palette.textSecondary)
                     }
                     .padding(.vertical, 6)
                 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A Flighty-style record of one dining experience — information first, not an advert.
+/// The record of one dining experience: information first, not an advert.
 struct DiningDetailView: View {
     @Bindable var dining: DiningVisit
     let isShared: Bool
@@ -12,7 +12,7 @@ struct DiningDetailView: View {
             PlaceHeader(symbol: category.symbol, color: Palette.dining, title: dining.name,
                         subtitle: [dining.place?.cuisine ?? category.title, dining.place?.locality].compactMap { $0 }.joined(separator: " · "),
                         badge: StatusBadge(text: dining.status == .planned ? (dining.reservationReference.isEmpty ? "Planned" : "Reserved") : dining.status.title,
-                                           color: dining.status == .visited ? Palette.success : (dining.status == .skipped ? .secondary : Palette.dining)))
+                                           color: dining.status == .visited ? Palette.success : (dining.status == .skipped ? Palette.textSecondary : Palette.dining)))
 
             InfoGrid(items: [
                 InfoItem(label: "Date", value: dining.day.weekdayText),
@@ -38,7 +38,7 @@ struct DiningDetailView: View {
                             } label: {
                                 Label(dining.isFavorite ? "Favorite" : "Mark Favorite", systemImage: dining.isFavorite ? "heart.fill" : "heart")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(dining.isFavorite ? Palette.dining : .secondary)
+                                    .foregroundStyle(dining.isFavorite ? Palette.dining : Palette.textSecondary)
                             }
                             .buttonStyle(.plain)
                             .sensoryFeedback(.impact(weight: .light), trigger: dining.isFavorite)
@@ -61,7 +61,7 @@ struct DiningDetailView: View {
                                 Spacer()
                             }
                             .padding(.horizontal, 14).padding(.vertical, 10)
-                            if i < dining.favoriteDishes.count - 1 { Divider().padding(.leading, 38) }
+                            if i < dining.favoriteDishes.count - 1 { RuleLine().padding(.leading, 38) }
                         }
                     }
                     .cardBackground()
@@ -82,7 +82,7 @@ struct DiningDetailView: View {
                 }
             }
             if let history = historyText {
-                Label(history, systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 4)
+                Label(history, systemImage: "clock.arrow.circlepath").font(.footnote).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
             }
             if let trip = dining.trip { LinkedTripRow(trip: trip) }
             MemoriesSection(memories: dining.memories, context: memories)

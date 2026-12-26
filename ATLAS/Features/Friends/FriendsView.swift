@@ -115,9 +115,9 @@ private struct FriendsHomeView: View {
     // MARK: Panel
 
     private func header(activeCount: Int, upcomingCount: Int, tripCount: Int) -> some View {
-        let eyebrow = activeCount > 0 ? "\(activeCount) TRAVELING NOW"
-            : upcomingCount > 0 ? "\(upcomingCount) UPCOMING" : "SHARED WITH YOU"
-        let color: Color = activeCount > 0 ? Palette.success : upcomingCount > 0 ? .accentColor : .secondary
+        let eyebrow = activeCount > 0 ? "\(activeCount) traveling now"
+            : upcomingCount > 0 ? "\(upcomingCount) upcoming" : "Shared with you"
+        let color: Color = activeCount > 0 ? Palette.success : upcomingCount > 0 ? Palette.accent : Palette.textSecondary
         let who = selectedFriendID == nil ? Format.count(friends.count, "friend") : (visibleFriends.first?.name ?? "")
         return PanelHeader(eyebrow: eyebrow, eyebrowColor: color, title: "Friends",
                            subtitle: "\(who) · \(Format.count(tripCount, "shared trip"))",
@@ -127,7 +127,7 @@ private struct FriendsHomeView: View {
                 .accessibilityLabel("Privacy")
         } chips: {
             if !friends.isEmpty {
-                PanelChipRow {
+                PanelChipRow(spacing: 20) {
                     PanelChip(title: "All", isSelected: selectedFriendID == nil) { selectedFriendID = nil }
                     ForEach(friends) { friend in
                         PanelChip(title: friend.firstName, isSelected: selectedFriendID == friend.id) {
@@ -161,9 +161,9 @@ private struct FriendsHomeView: View {
                     HStack(spacing: 12) {
                         FriendAvatar(friend: friend, size: 40)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(friend.name).font(.body.weight(.semibold))
+                            Text(friend.name).font(.atlas(.body))
                             Text("\(friend.homeCity) · \(Format.count(friend.trips.count, "shared trip"))")
-                                .font(.caption).foregroundStyle(.secondary)
+                                .font(.caption).foregroundStyle(Palette.textSecondary)
                         }
                         Spacer(minLength: 0)
                         if friend.isSample { StatusBadge(text: "Sample") }
@@ -188,12 +188,12 @@ private struct FriendsHomeView: View {
                                 }
                             }
                             .padding(.horizontal, 14).padding(.vertical, 9)
-                            if index < shared.count - 1 { Divider().padding(.leading, 66) }
+                            if index < shared.count - 1 { RuleLine().padding(.leading, 66) }
                         }
                     }
                     .cardBackground()
                     Text("Sharing in this Challenge build is stored only on this device; nothing is sent.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
                 }
             }
         }
@@ -248,10 +248,10 @@ struct FriendTripRow: View {
         HStack(spacing: 12) {
             if let owner = trip.owner { FriendAvatar(friend: owner, size: 40) }
             VStack(alignment: .leading, spacing: 2) {
-                Text(trip.name).font(.body.weight(.semibold))
-                Text(statusText).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(trip.name).font(.atlas(.body))
+                Text(statusText).font(.caption).foregroundStyle(Palette.textSecondary).lineLimit(1)
                 Text(ItineraryBuilder.countsText(for: trip, permissions: trip.sharedPermissions))
-                    .font(.caption2).foregroundStyle(.tertiary).lineLimit(1)
+                    .font(.caption2).foregroundStyle(Palette.textTertiary).lineLimit(1)
             }
         }
         .accessibilityElement(children: .combine)
@@ -297,7 +297,7 @@ struct FriendDetailView: View {
         } callout: {
             EmptyView()
         } panel: { bottomInset in
-            PanelHeader(eyebrow: "SHARED FOOTPRINTS", eyebrowColor: Palette.friend(friend.colorIndex), title: friend.name,
+            PanelHeader(eyebrow: "Shared footprints", eyebrowColor: Palette.friend(friend.colorIndex), title: friend.name,
                         subtitle: "\(friend.handle) · \(friend.homeCity)",
                         detail: friend.isSample ? "Fictional sample profile" : nil, onBack: onBack) {
                 FriendAvatar(friend: friend, size: 44)
@@ -313,7 +313,7 @@ struct FriendDetailView: View {
                         ("Distance", Format.distance(km: stats.totalDistanceKm), "point.topleft.down.to.point.bottomright.curvepath"),
                     ])
                     Text("Calculated only from what \(friend.firstName) chose to share.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
                 }
                 if !trips.isEmpty {
                     DetailSection(title: "Trips") {
@@ -338,8 +338,8 @@ struct PrivacyInfoView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        NavigationStack {
-            List {
+        AtlasNavigationStack {
+            AtlasList {
                 Section {
                     Label("Everything in ATLAS is private by default.", systemImage: "lock.fill")
                     Label("Sharing a trip requires an explicit choice, with separate switches for journeys, stay cities, places, dining and memories.", systemImage: "switch.2")
@@ -375,7 +375,7 @@ struct ShareTripView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
+        AtlasForm {
             Section {
                 ForEach(friends) { friend in
                     Toggle(isOn: Binding(get: { selected.contains(friend.id) },

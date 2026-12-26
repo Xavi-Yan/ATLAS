@@ -118,7 +118,7 @@ enum MapContentBuilder {
             for d in trip.destinations where d.kind != PlaceKind.country.rawValue {
                 content.markers.append(MapMarker(
                     id: "d-\(d.id)", target: nil, kind: .endpoint, point: MapProjection.project(d.coordinate),
-                    coordinate: d.coordinate, symbol: "mappin", color: .accentColor, title: d.name, subtitle: d.country,
+                    coordinate: d.coordinate, symbol: "mappin", color: Palette.accent, title: d.name, subtitle: d.country,
                     cityKey: "\(d.name)|\(d.countryCode)", cityName: d.name, label: d.name))
             }
         }

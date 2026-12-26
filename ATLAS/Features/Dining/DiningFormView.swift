@@ -49,7 +49,7 @@ struct DiningFormView: View {
     }
 
     var body: some View {
-        Form {
+        AtlasForm {
             Section {
                 PlacePickerRow(label: "Restaurant", choice: restaurant, symbol: "fork.knife") {
                     LocationSearchView(title: "Find a Restaurant", kinds: [.restaurant], near: anchor,

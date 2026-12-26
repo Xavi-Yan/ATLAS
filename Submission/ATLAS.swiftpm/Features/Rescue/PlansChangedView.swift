@@ -19,7 +19,7 @@ struct PlansChangedView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        AtlasNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     journeyCard
@@ -29,6 +29,7 @@ struct PlansChangedView: View {
                 }
                 .padding(Metrics.hPadding)
             }
+            .atlasPage()
             .scrollDismissesKeyboard(.interactively)
             .safeAreaInset(edge: .bottom) {
                 Button {
@@ -38,7 +39,7 @@ struct PlansChangedView: View {
                 } label: {
                     Text("See New Plan").fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.atlasProminent)
                 .disabled(session.delayMinutes == 0 || session.isReading)
                 .padding(.horizontal, Metrics.hPadding).padding(.bottom, 8)
             }
@@ -57,10 +58,10 @@ struct PlansChangedView: View {
         return HStack(spacing: 12) {
             CategoryIcon(symbol: j.mode.symbol, color: j.mode.color, size: 40)
             VStack(alignment: .leading, spacing: 2) {
-                Text(j.title).font(.headline)
+                Text(j.title).font(.atlas(.headline))
                 if let arrival = j.arrivalTime {
                     Text("Due in \(j.destination?.city ?? "") \(Format.day(arrival, in: j.arrivalTimeZone)) at \(Format.time(arrival, in: j.arrivalTimeZone))")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                        .font(.subheadline).foregroundStyle(Palette.textSecondary)
                 }
             }
             Spacer(minLength: 0)
@@ -72,7 +73,7 @@ struct PlansChangedView: View {
 
     private var messageCard: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label("What happened?", systemImage: "apple.intelligence").font(.headline)
+            Label("What happened?", systemImage: "apple.intelligence").font(.atlas(.headline))
             HStack(alignment: .bottom, spacing: 8) {
                 TextField("My train gets in three hours late. Keep dinner.", text: $session.message, axis: .vertical)
                     .lineLimit(1...4)
@@ -89,28 +90,30 @@ struct PlansChangedView: View {
                     ProgressView().frame(width: 30, height: 30)
                 } else {
                     Button("Read Message", systemImage: "arrow.up.circle.fill", action: read)
+                        .foregroundStyle(session.message.trimmingCharacters(in: .whitespaces).isEmpty ? Palette.textTertiary : Palette.accent)
                         .labelStyle(.iconOnly)
                         .font(.title)
                         .disabled(session.message.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .padding(12)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
+            .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
 
             switch session.note {
             case .understood(let text):
                 Label(text, systemImage: "checkmark.circle.fill").foregroundStyle(Palette.success).font(.subheadline.weight(.semibold))
             case .question(let text):
-                Label(text, systemImage: "questionmark.circle.fill").foregroundStyle(.orange).font(.subheadline)
+                Label(text, systemImage: "questionmark.circle.fill").foregroundStyle(Palette.warning).font(.subheadline)
             case nil:
                 Button("Try “3 hours late. Keep dinner.”") {
                     session.message = "3 hours late. Keep dinner."
                     read()
                 }
+                .foregroundStyle(.tint)
                 .font(.subheadline)
                 .disabled(session.isReading)
             }
-            Text("Read by Apple Intelligence on this device. Nothing is sent anywhere.").font(.caption).foregroundStyle(.secondary)
+            Text("Read by Apple Intelligence on this device. Nothing is sent anywhere.").font(.caption).foregroundStyle(Palette.textSecondary)
         }
         .padding(14)
         .cardBackground()
@@ -131,7 +134,7 @@ struct PlansChangedView: View {
             Image(systemName: "apple.intelligence")
         }
         .font(.subheadline)
-        .foregroundStyle(.secondary)
+        .foregroundStyle(Palette.textSecondary)
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardBackground()
@@ -150,10 +153,10 @@ struct PlansChangedView: View {
                 Stepper(value: $session.delayMinutes, in: 0...TripRescue.maxDelayMinutes, step: 15) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(session.delayMinutes == 0 ? "On time" : "\(Format.duration(TimeInterval(session.delayMinutes * 60))) late")
-                            .font(.title3.weight(.bold).monospacedDigit())
+                            .font(.atlas(.title3).monospacedDigit())
                             .contentTransition(.numericText())
                         if session.delayMinutes > 0, let arrival = session.newArrival {
-                            Text("New arrival \(Format.time(arrival, in: session.journey.arrivalTimeZone))").font(.subheadline).foregroundStyle(.secondary)
+                            Text("New arrival \(Format.time(arrival, in: session.journey.arrivalTimeZone))").font(.subheadline).foregroundStyle(Palette.textSecondary)
                         }
                     }
                 }
@@ -164,8 +167,8 @@ struct PlansChangedView: View {
                         Button(Format.duration(TimeInterval(minutes * 60))) { session.delayMinutes = minutes }
                             .font(.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity, minHeight: 36)
-                            .foregroundStyle(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-                            .background(isOn ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(Color(.tertiarySystemFill)), in: .capsule)
+                            .foregroundStyle(isOn ? AnyShapeStyle(Palette.onColor) : AnyShapeStyle(.primary))
+                            .background(isOn ? AnyShapeStyle(Palette.accent) : AnyShapeStyle(Palette.fill), in: .rect(cornerRadius: Metrics.rowCorner))
                             .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
                 }
@@ -187,20 +190,20 @@ struct PlansChangedView: View {
                         HStack(spacing: 12) {
                             CategoryIcon(symbol: stop.symbol, color: stop.ref.category.color, size: 30)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(stop.name).font(.subheadline.weight(.semibold))
+                                Text(stop.name).font(.atlas(.subheadline))
                                 Text([stop.timeText, stop.hasReservation ? "Reserved" : nil].compactMap { $0 }.joined(separator: " · "))
-                                    .font(.caption).foregroundStyle(.secondary)
+                                    .font(.caption).foregroundStyle(Palette.textSecondary)
                             }
                         }
                     }
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    if stop.id != session.choosableStops.last?.id { Divider().padding(.leading, 56) }
+                    if stop.id != session.choosableStops.last?.id { RuleLine().padding(.leading, 56) }
                 }
             }
             .cardBackground()
             if session.choosableStops.contains(where: \.hasReservation) {
                 Text("Reservations start out protected. ATLAS can't change a booking for you.")
-                    .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                    .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
             }
         }
     }
@@ -219,10 +222,10 @@ struct PlansChangedSection: View {
         VStack(alignment: .leading, spacing: 10) {
             if let undo = journey.rescueUndo {
                 HStack(spacing: 12) {
-                    Image(systemName: "arrow.triangle.branch").foregroundStyle(.orange).accessibilityHidden(true)
+                    Image(systemName: "arrow.triangle.branch").foregroundStyle(Palette.warning).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(undo.summary).font(.subheadline.weight(.semibold))
-                        Text("Changed because of the delay").font(.caption).foregroundStyle(.secondary)
+                        Text(undo.summary).font(.atlas(.subheadline))
+                        Text("Changed because of the delay").font(.caption).foregroundStyle(Palette.textSecondary)
                     }
                     Spacer(minLength: 8)
                     Button("Undo") {
@@ -231,20 +234,20 @@ struct PlansChangedSection: View {
                         undoNote = restored ? nil : "The arrival is back to the original. You'd edited the moved stop since, so ATLAS left it alone."
                     }
                     .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.atlas)
                 }
                 .padding(14)
                 .cardBackground()
             }
-            if let undoNote { Text(undoNote).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4) }
+            if let undoNote { Text(undoNote).font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4) }
             if journey.canReportDelay(today: app.today) && journey.arrivalTime != nil {
                 let label = Label(journey.rescueUndo == nil ? "Plans Changed" : "Plans Changed Again", systemImage: "clock.badge.exclamationmark")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)
                 Group {
                     if journey.rescueUndo == nil {
-                        Button { isPresented = true } label: { label }.buttonStyle(.borderedProminent)
+                        Button { isPresented = true } label: { label }.buttonStyle(.atlasProminent)
                     } else {
-                        Button { isPresented = true } label: { label }.buttonStyle(.bordered)
+                        Button { isPresented = true } label: { label }.buttonStyle(.atlas)
                     }
                 }
                 .accessibilityHint("Report a delay and see what it does to your trip")

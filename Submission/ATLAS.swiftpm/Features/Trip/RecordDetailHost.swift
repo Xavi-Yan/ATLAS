@@ -118,14 +118,14 @@ struct MemoriesSection: View {
     var body: some View {
         if context.showsMemories && (!memories.isEmpty || !context.isReadOnly) {
             DetailSection(title: "Memories", trailing: context.isReadOnly ? nil : AnyView(
-                Button("Add", systemImage: "plus", action: context.onAdd).font(.subheadline.weight(.semibold)).labelStyle(.titleAndIcon))) {
+                Button("Add", systemImage: "plus", action: context.onAdd).font(.subheadline.weight(.semibold)).foregroundStyle(.tint).labelStyle(.titleAndIcon))) {
                 if memories.isEmpty {
                     Button(action: context.onAdd) {
                         HStack(spacing: 12) {
-                            Image(systemName: "photo.badge.plus").font(.title2).foregroundStyle(Color.accentColor)
+                            Image(systemName: "photo.badge.plus").font(.title2).foregroundStyle(Palette.accent)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Add a memory").font(.subheadline.weight(.semibold))
-                                Text("A note, a photo, a moment worth keeping.").font(.caption).foregroundStyle(.secondary)
+                                Text("Add a memory").font(.atlas(.subheadline))
+                                Text("A note, a photo, a moment worth keeping.").font(.caption).foregroundStyle(Palette.textSecondary)
                             }
                             Spacer()
                         }

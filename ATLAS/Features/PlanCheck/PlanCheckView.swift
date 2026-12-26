@@ -18,12 +18,12 @@ struct PlanWarningCard: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Label {
-                    Text(warning.title).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                    Text(warning.title).font(.atlas(.subheadline)).foregroundStyle(Palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warning)
                 }
-                Text(warning.detail).font(.caption).foregroundStyle(.secondary)
+                Text(warning.detail).font(.caption).foregroundStyle(Palette.textSecondary)
             }
             .accessibilityElement(children: .combine)
 
@@ -44,14 +44,13 @@ struct PlanWarningCard: View {
             let buttons = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
             buttons {
                 if let fix = warning.fix, let onFix {
-                    Button(fix.title) { onFix(fix) }.buttonStyle(.borderedProminent)
+                    Button(fix.title) { onFix(fix) }.buttonStyle(.atlasProminent)
                 } else if let nights = warning.nights, let onAddStay {
-                    Button("Add Stay") { onAddStay(nights) }.buttonStyle(.borderedProminent)
+                    Button("Add Stay") { onAddStay(nights) }.buttonStyle(.atlasProminent)
                 }
-                Button("This Is Fine", action: onHide).buttonStyle(.bordered)
+                Button("This Is Fine", action: onHide).buttonStyle(.atlas)
             }
             .font(.subheadline.weight(.semibold))
-            .buttonBorderShape(.capsule)
         }
     }
 
@@ -59,17 +58,17 @@ struct PlanWarningCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 6) {
                 Image(systemName: item.symbol).foregroundStyle(item.ref.category.color).accessibilityHidden(true)
-                if item.ref == current { Text("This one").foregroundStyle(.secondary) }
+                if item.ref == current { Text("This one").foregroundStyle(Palette.textSecondary) }
             }
             .font(.caption.weight(.semibold))
             .frame(minHeight: iconHeight)
-            Text(item.title.isEmpty ? "New journey" : item.title).font(.footnote.weight(.semibold)).foregroundStyle(Color.primary)
-            Text(item.detail).font(.caption).foregroundStyle(.secondary)
+            Text(item.title.isEmpty ? "New journey" : item.title).font(.footnote.weight(.semibold)).foregroundStyle(Palette.text)
+            Text(item.detail).font(.caption).foregroundStyle(Palette.textSecondary)
         }
         .multilineTextAlignment(.leading)
         .padding(10)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 10, style: .continuous))
+        .background(Palette.fill, in: .rect(cornerRadius: Metrics.rowCorner, style: .continuous))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
     }
@@ -102,14 +101,14 @@ struct PlanCheckBanner: View {
     var body: some View {
         Button(action: onReview) {
             HStack(spacing: 12) {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.warning)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(Format.count(warnings.count, "thing")) to check").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
-                    if let first = warnings.first { Text(first.title).font(.caption).foregroundStyle(.secondary) }
+                    Text("\(Format.count(warnings.count, "thing")) to check").font(.subheadline.weight(.semibold)).foregroundStyle(Palette.text)
+                    if let first = warnings.first { Text(first.title).font(.caption).foregroundStyle(Palette.textSecondary) }
                 }
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Palette.textTertiary)
             }
             .padding(12)
             .cardBackground()
@@ -134,7 +133,7 @@ struct PlanCheckView: View {
         let all = trip.planWarnings(today: app.today)
         let shown = all.filter { !trip.hiddenWarnings.contains($0.id) }
         let hiddenCount = all.count - shown.count
-        NavigationStack {
+        AtlasNavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if shown.isEmpty {
@@ -149,15 +148,16 @@ struct PlanCheckView: View {
                             .transition(.opacity)
                     }
                     if hiddenCount > 0 {
-                        Button("Show \(Format.count(hiddenCount, "Hidden Warning"))") { save { trip.hiddenWarnings = [] } }
+                        Button("Show \(Format.count(hiddenCount, "Hidden Warning"))") { save { trip.hiddenWarnings = [] } }.foregroundStyle(.tint)
                             .font(.subheadline)
                             .frame(maxWidth: .infinity)
                     }
                     Text("ATLAS compares only what's in this trip. It can't see opening hours, availability or live times.")
-                        .font(.caption).foregroundStyle(.secondary).padding(.horizontal, 4)
+                        .font(.caption).foregroundStyle(Palette.textSecondary).padding(.horizontal, 4)
                 }
                 .padding(Metrics.hPadding)
             }
+            .atlasPage()
             .navigationTitle("Check My Plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

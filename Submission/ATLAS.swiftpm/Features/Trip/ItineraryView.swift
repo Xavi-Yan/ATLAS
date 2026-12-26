@@ -105,7 +105,7 @@ struct ItinerarySheetRoot: View {
                                     if day.entries.isEmpty {
                                         Text("No plans")
                                             .font(.footnote)
-                                            .foregroundStyle(.tertiary)
+                                            .foregroundStyle(Palette.textTertiary)
                                             .padding(.horizontal, Metrics.hPadding)
                                             .padding(.vertical, 10)
                                     }
@@ -165,6 +165,7 @@ struct ItinerarySheetRoot: View {
                 Button(action: onPicker) {
                     Label("\(activeTripCount) trips are active now. Switch", systemImage: "rectangle.stack")
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(.tint)
                 }
                 .buttonStyle(.borderless)
             }
@@ -176,7 +177,8 @@ struct ItinerarySheetRoot: View {
                             Label(city, systemImage: "scope")
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 10).padding(.vertical, 5)
-                                .background(Color(.tertiarySystemFill), in: .capsule)
+                                .overlay(RoundedRectangle(cornerRadius: Metrics.rowCorner).strokeBorder(Palette.rule, lineWidth: 1))
+                                .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Focus map on \(city)")
@@ -196,12 +198,12 @@ struct ItinerarySheetRoot: View {
                 Text("\(Format.count(duePlans, "earlier plan")) not marked done")
                     .font(.subheadline.weight(.semibold))
                 Text("ATLAS never marks things complete on its own.")
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Palette.textSecondary)
             }
             Spacer()
             Button("Review", action: onMarkPastDone)
                 .font(.subheadline.weight(.semibold))
-                .buttonStyle(.bordered)
+                .buttonStyle(.atlas)
         }
         .padding(12)
         .cardBackground()
@@ -212,10 +214,10 @@ struct ItinerarySheetRoot: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Start building your trip")
-                .font(.headline)
+                .font(.atlas(.headline))
             Text("Add the ways you'll get around, where you'll sleep, and what you want to see and eat. Everything appears on the map and in one timeline.")
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Palette.textSecondary)
             if !isReadOnly {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     Menu { ForEach(AddKind.transport) { k in Button(k.title, systemImage: k.symbol) { onAdd(k) } } } label: {
@@ -267,13 +269,13 @@ private struct EmptyActionTile: View {
         VStack(alignment: .leading, spacing: 10) {
             CategoryIcon(symbol: symbol, color: color, size: 34)
             Text(title)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.primary)
+                .font(.atlas(.subheadline))
+                .foregroundStyle(Palette.text)
                 .multilineTextAlignment(.leading)
         }
         .frame(maxWidth: .infinity, minHeight: 92, alignment: .topLeading)
         .padding(12)
-        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: Metrics.corner, style: .continuous))
+        .background(Palette.card, in: .rect(cornerRadius: Metrics.corner, style: .continuous))
         .contentShape(.rect)
     }
 }
@@ -283,28 +285,28 @@ struct DayHeader: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(day.day.longText.uppercased())
-                .font(.caption.weight(.bold))
-            Text("—").font(.caption).foregroundStyle(.tertiary)
-            Text(day.title.uppercased())
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.secondary)
+            Text(day.day.longText)
+                .font(.atlas(.subheadline, .bold))
+            Text("·").font(.caption).foregroundStyle(Palette.textTertiary).accessibilityHidden(true)
+            Text(day.title)
+                .font(.atlas(.subheadline, .regular).italic())
+                .foregroundStyle(Palette.textSecondary)
                 .lineLimit(1)
             if day.isToday {
-                StatusBadge(text: "Today", color: .accentColor)
+                StatusBadge(text: "Today", color: Palette.accent)
             }
             Spacer()
             if let n = day.dayNumber {
-                Text("DAY \(n)")
-                    .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.tertiary)
+                Text("Day \(n)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Palette.textTertiary)
             }
         }
-        .tracking(0.4)
         .padding(.horizontal, Metrics.hPadding)
         .padding(.top, 14).padding(.bottom, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemBackground))
+        .background(Palette.paper)
+        .overlay(alignment: .bottom) { RuleLine().padding(.horizontal, Metrics.hPadding) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }
@@ -326,10 +328,10 @@ struct ItineraryRow: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                     if let zone = entry.zoneText {
-                        Text(zone).font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                        Text(zone).font(.caption2.weight(.medium)).foregroundStyle(Palette.textTertiary)
                     }
                 } else {
-                    Text("Anytime").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                    Text("Anytime").font(.caption2.weight(.medium)).foregroundStyle(Palette.textTertiary)
                 }
             }
             .frame(width: 62, alignment: .trailing)
@@ -339,21 +341,21 @@ struct ItineraryRow: View {
                 if entry.isDone {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(.white, Palette.success)
-                        .background(Circle().fill(Color(.systemBackground)).padding(-1))
+                        .foregroundStyle(Palette.onColor, Palette.success)
+                        .background(Circle().fill(Palette.paper).padding(-1))
                         .offset(x: 4, y: 4)
                 }
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     Text(entry.title)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.atlas(.subheadline))
                         .lineLimit(1)
                         .strikethrough(entry.isMuted)
                     if entry.arrivalDayOffset != 0 {
                         Text(entry.arrivalDayOffset > 0 ? "+\(entry.arrivalDayOffset)" : "\(entry.arrivalDayOffset)")
                             .font(.caption2.weight(.bold))
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Palette.warning)
                             .accessibilityLabel(entry.arrivalDayOffset > 0 ? "arrives \(entry.arrivalDayOffset) day later" : "arrives the previous calendar day")
                     }
                 }
@@ -361,7 +363,7 @@ struct ItineraryRow: View {
                 secondLine {
                     Text(entry.subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Palette.textSecondary)
                         .lineLimit(1)
                     if trailingSpace > 0 {
                         // Keeps the whole first line for the train or flight name.
@@ -376,7 +378,7 @@ struct ItineraryRow: View {
         .padding(.horizontal, Metrics.hPadding)
         .padding(.trailing, trailingSpace)
         .padding(.vertical, 9)
-        .background(isSelected ? entry.color.opacity(0.13) : .clear)
+        .background(isSelected ? entry.color.opacity(0.10) : .clear)
         .overlay(alignment: .leading) {
             if isSelected { Rectangle().fill(entry.color).frame(width: 3) }
         }
@@ -388,7 +390,7 @@ struct ItineraryRow: View {
 
     @ViewBuilder private var statusBadge: some View {
         if let status = entry.statusText {
-            StatusBadge(text: status, color: entry.isDone ? Palette.success : (entry.isMuted ? .secondary : entry.color))
+            StatusBadge(text: status, color: entry.isDone ? Palette.success : (entry.isMuted ? Palette.textSecondary : entry.color))
                 .fixedSize()
         }
     }
@@ -405,7 +407,7 @@ struct StaffRowButton: View {
         Button(action: action) {
             Image(systemName: "person.text.rectangle")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(Palette.accent)
                 .frame(width: 48, height: 44)
                 .contentShape(.rect)
         }
@@ -418,6 +420,6 @@ struct StaffRowButton: View {
 struct RowButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(configuration.isPressed ? Color(.systemFill) : .clear)
+            .background(configuration.isPressed ? Palette.fill : .clear)
     }
 }

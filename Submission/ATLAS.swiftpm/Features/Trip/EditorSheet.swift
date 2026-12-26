@@ -8,7 +8,7 @@ struct EditorSheet: View {
     let onSaved: (ItineraryRef?) -> Void
 
     var body: some View {
-        NavigationStack {
+        AtlasNavigationStack {
             switch request {
             case .add(let kind):
                 switch kind {

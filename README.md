@@ -9,7 +9,7 @@ It is designed to run completely offline, which makes it suitable for the Swift 
 ## Requirements
 
 - Xcode 26 or later (developed with Xcode 27.2)
-- iOS 26 SDK or later. The app uses Liquid Glass (`glassEffect`), the `Tab` API and `searchFocused`.
+- iOS 26 SDK or later. The app uses the `Tab` API and `searchFocused`.
 - No third-party dependencies, and no network access at runtime.
 
 ## Run it

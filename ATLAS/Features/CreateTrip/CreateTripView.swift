@@ -10,15 +10,15 @@ struct CreateTripView: View {
     @State private var model = TripDraft()
 
     var body: some View {
-        NavigationStack {
-            Form {
+        AtlasNavigationStack {
+            AtlasForm {
                 Section {
                     ForEach(model.destinations) { d in
                         HStack(spacing: 12) {
                             Text(Format.flag(d.countryCode)).font(.title3)
                             VStack(alignment: .leading, spacing: 1) {
                                 Text(d.name)
-                                Text(d.subtitle).font(.caption).foregroundStyle(.secondary)
+                                Text(d.subtitle).font(.caption).foregroundStyle(Palette.textSecondary)
                             }
                         }
                     }
@@ -33,8 +33,8 @@ struct CreateTripView: View {
                     }
                 } header: {
                     Text("Where are you going?")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .font(.atlas(.title3))
+                        .foregroundStyle(Palette.text)
                         .textCase(nil)
                         .padding(.bottom, 4)
                 }
@@ -43,7 +43,7 @@ struct CreateTripView: View {
                     DayKeyPicker(title: "Start", day: $model.start)
                     DayKeyPicker(title: "End", day: $model.end)
                     if let error = model.dateError {
-                        Label(error, systemImage: "exclamationmark.circle").foregroundStyle(.orange).font(.footnote)
+                        Label(error, systemImage: "exclamationmark.circle").foregroundStyle(Palette.warning).font(.footnote)
                     } else {
                         LabeledContent("Length", value: Format.count(model.start.days(to: model.end) + 1, "day"))
                     }
@@ -74,12 +74,11 @@ struct CreateTripView: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 8)
                 }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
+                .buttonStyle(.atlasProminent)
                 .disabled(!model.isValid)
                 .padding(.horizontal, 20)
                 .padding(.bottom, 8)
-                .background(.bar)
+                .background(Palette.paper)
             }
         }
         .interactiveDismissDisabled(!model.destinations.isEmpty)
@@ -159,7 +158,7 @@ struct EditTripView: View {
     @State private var loaded = false
 
     var body: some View {
-        Form {
+        AtlasForm {
             Section("Name") {
                 TextField("Trip Name", text: $name)
             }
@@ -181,7 +180,7 @@ struct EditTripView: View {
                 Text("Dates")
             } footer: {
                 if let error = Validation.tripDates(start: start, end: end) {
-                    Text(error).foregroundStyle(.orange)
+                    Text(error).foregroundStyle(Palette.warning)
                 } else if outsideCount > 0 {
                     Text("\(Format.count(outsideCount, "item")) will fall outside these dates. They stay in the itinerary.")
                 }

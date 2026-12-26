@@ -35,7 +35,7 @@ struct VisitFormView: View {
     }
 
     var body: some View {
-        Form {
+        AtlasForm {
             Section {
                 PlacePickerRow(label: "Place", choice: place, symbol: "building.columns") {
                     LocationSearchView(title: "Find a Place", kinds: [.attraction], near: anchor,

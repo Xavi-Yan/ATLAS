@@ -7,6 +7,7 @@ struct ATLASApp: App {
     @State private var appState: AppState
 
     init() {
+        Self.useSerifTitles()
         let arguments = ProcessInfo.processInfo.arguments
         let inMemory = arguments.contains("-ATLASInMemory")
         var storeError: String?
@@ -27,6 +28,17 @@ struct ATLASApp: App {
         let state = AppState()
         state.storeError = storeError
         _appState = State(initialValue: state)
+    }
+
+    /// Titles of sheets and forms match the panel titles.
+    private static func useSerifTitles() {
+        func serif(_ style: UIFont.TextStyle) -> UIFont {
+            let base = UIFont.preferredFont(forTextStyle: style).fontDescriptor
+            let bold = base.withDesign(.serif)?.withSymbolicTraits(.traitBold) ?? base
+            return UIFont(descriptor: bold, size: 0)
+        }
+        UINavigationBar.appearance().titleTextAttributes = [.font: serif(.headline)]
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: serif(.largeTitle)]
     }
 
     var body: some Scene {

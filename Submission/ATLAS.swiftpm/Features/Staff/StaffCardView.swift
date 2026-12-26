@@ -40,7 +40,7 @@ struct StaffCardView: View {
                 Label("Change Request", systemImage: "text.bubble")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.atlas)
             .dynamicTypeSize(...DynamicTypeSize.accessibility1)  // Leaves the room to the card.
             .padding(.horizontal, 20).padding(.vertical, 12)
         }
@@ -75,25 +75,29 @@ struct StaffCardView: View {
 
     private var requestList: some View {
         let selected = book.request(id: requestID, side: side)?.id
-        return NavigationStack {
+        return AtlasNavigationStack {
             List(book.requests(for: side)) { request in
                 Button {
                     requestID = request.id
                     isChoosing = false
                 } label: {
                     HStack(spacing: 14) {
-                        Image(systemName: request.symbol).font(.title3).foregroundStyle(Color.accentColor)
+                        Image(systemName: request.symbol).font(.title3).foregroundStyle(Palette.accent)
                             .frame(width: 32).accessibilityHidden(true)
-                        Text(request.text(in: "en", mode: journey.mode, side: side) ?? "").foregroundStyle(Color.primary)
+                        Text(request.text(in: "en", mode: journey.mode, side: side) ?? "").foregroundStyle(Palette.text)
                         Spacer(minLength: 8)
                         if request.id == selected {
-                            Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Color.accentColor).accessibilityHidden(true)
+                            Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(Palette.accent).accessibilityHidden(true)
                         }
                     }
                     .padding(.vertical, 6)
                 }
                 .accessibilityAddTraits(request.id == selected ? .isSelected : [])
+                .listRowBackground(Palette.card)
+                .listRowSeparatorTint(Palette.rule)
             }
+            .scrollContentBackground(.hidden)
+            .paperBackground()
             .navigationTitle("What do you need?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { isChoosing = false } } }
@@ -184,7 +188,7 @@ struct StaffCardButton: View {
                 Label("Show This to Staff", systemImage: "person.text.rectangle")
                     .fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 4)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.atlas)
             .accessibilityHint("Shows a large-print card with this journey and a request")
             .fullScreenCover(isPresented: $isPresented) { StaffCardView(journey: journey) }
         }
